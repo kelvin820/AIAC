@@ -18,6 +18,12 @@ Codex 與 Claude Code 輪流開發 AIAC，彼此看不到對方的對話，靠�
 
 ---
 
+### 2026-12-22 · Claude Code · claude/llm-thinking-option
+- **做了什麼**：接手本機開發，完成 `HANDOVER.md` 第 7 節兩項高優先工作。(1)「資料 → 教練與額度」新增「關閉思考過程」勾選框，存到 `connections.llm.disableThinking`，預設不勾選；移除 Key 時保留此設定。雲端版仍由 `AIAC_LLM_DISABLE_THINKING` 決定，畫面只顯示不能改。(2) `AGENTS.md` 金鑰紅線改為本機版、雲端單人試用版分開寫，「線上試用版」改稱「公開示範版（GitHub Pages）」以免混淆。README、`HANDOVER.md` 同步更新。
+- **狀態**：已推分支待合併。
+- **測試**：Windows、Node 26 上 node --test 149 項通過（擴充既有 BYOK 測試，驗證儲存、送出的請求與移除 Key）；build-demo 成功；瀏覽器驗證勾選、儲存、重新載入後仍保留，桌機與手機寬度無橫向捲動。
+- **未完成／注意**：沒有用真實 NVIDIA Key 在本機實測，等使用者填 Key 後確認。這台電腦沒有全域 pnpm，用 `npx -y pnpm@11.25.0 install --frozen-lockfile` 安裝。本機工作目錄是全新 clone，沒有舊的 `.env` 與 `data/`。
+
 ### 2026-12-22 · Claude Code · claude/local-dev-handover
 - **做了什麼**：使用者要改到本機開發，新增 [`HANDOVER.md`](HANDOVER.md)：現況、本機環境準備、首次使用順序、Vercel 設定清單、金鑰位置、分支清理、未完成事項與日常流程。只改文件。
 - **測試**：node --test 通過。

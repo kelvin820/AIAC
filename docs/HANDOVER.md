@@ -67,7 +67,7 @@ node --env-file-if-exists=.env server.mjs
 3. 首頁 → 「從 intervals.icu 建立路線庫」（每次 15 筆，按到讀完）→「取得出發時段天氣」。
 4. 「我」分頁 → 跑後校正 →「讀取當天天氣」。
 5. AI 教練：「資料 → 教練與額度」選「使用自己的 LLM API Key」，Base URL `https://integrate.api.nvidia.com/v1`、模型 `nvidia/nemotron-3.5-super-vl-120b-a12b`，貼 NVIDIA Key（存在本機 `data/vault.enc`）。
-   - ⚠️ **已知缺口**：「關閉思考」目前只能用雲端環境變數 `AIAC_LLM_DISABLE_THINKING=1` 開，**本機設定頁沒有這個選項**。本機用 Nemotron 時回覆可能較慢或答案被思考過程吃掉。建議下一步在設定頁加一個勾選框（`connections.llm.disableThinking`，`providers.mjs` 已支援）。
+   - 用 Nemotron 時請勾選同一頁的「關閉思考過程」，回覆較快，也避免答案被思考過程吃掉（等同雲端的 `AIAC_LLM_DISABLE_THINKING=1`）。
 
 ## 4. 雲端（Vercel）設定清單
 
@@ -109,8 +109,8 @@ node --env-file-if-exists=.env server.mjs
 
 | 優先 | 項目 | 說明 |
 |---|---|---|
-| 高 | 本機「關閉思考」選項 | 見第 3 節 |
-| 高 | 更新 `AGENTS.md` 金鑰紅線 | 目前寫「只存在 `data/vault.enc`」，雲端版改用 Vercel 環境變數，需補一句 |
+| 完成 | 本機「關閉思考」選項 | 2026-12-22，見第 3 節 |
+| 完成 | 更新 `AGENTS.md` 金鑰紅線 | 2026-12-22，已分開寫本機版與雲端版 |
 | 中 | 教練回答用詞 | 提示詞已要求不提模型、不用英文欄位名，需實際觀察幾天 |
 | 中 | R17 跑後校正第二版 | 坡度敏感度與怕熱程度分開，需 ≥ 20 筆合格輕鬆跑 |
 | 中 | `ALGORITHM_REVIEW.md` | A1 心率負荷、B3 課表強度、D1 準備度仍「待核准」 |
