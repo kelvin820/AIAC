@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
+import {cp,mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 await mkdir('dist/assets',{recursive:true});
 await mkdir('dist/vendor',{recursive:true});
@@ -11,7 +11,9 @@ await copyFile('public/style.css','dist/style.css');await copyFile('public/asset
 await build({entryPoints:[cloud?'scripts/cloud-entry.mjs':'scripts/demo-entry.mjs'],bundle:true,format:'esm',platform:'browser',target:['es2022'],outfile:'dist/app.js',minify:true,legalComments:'eof'});
 await copyFile('node_modules/three/LICENSE','dist/vendor/three-LICENSE');
 // The Three.js viewer is requested only when a movement guide is opened.
-await build({entryPoints:['public/kettlebell-demo.js'],bundle:true,format:'esm',platform:'browser',target:['es2022'],outfile:'dist/kettlebell-demo.js',minify:true,legalComments:'eof',plugins:[{
+for(const name of ['body','thumbs'])await cp('public/'+name,'dist/'+name,{recursive:true});
+await copyFile('public/exercises.json','dist/exercises.json');
+await build({entryPoints:['public/kettlebell-demo.js','public/strength-demo.js'],bundle:true,format:'esm',platform:'browser',target:['es2022'],outdir:'dist',minify:true,legalComments:'eof',plugins:[{
  name:'three-vendor',setup(build){build.onResolve({filter:/^\.\/vendor\/three\.module\.js$/},()=>({path:fileURLToPath(import.meta.resolve('three'))}));}
 }]});
 console.log(cloud?'Cloud frontend ready in dist/ · Credentials and state stay in the API.':'Browser demo ready in dist/ · No server keys, data or LLM calls included.');

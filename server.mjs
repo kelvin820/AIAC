@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {CATALOG} from './public/strength-catalog.js';
 import {readFile} from 'node:fs/promises';
 import {createApplication} from './src/application.mjs';
 import {localFitStore} from './src/local-fit-store.mjs';
@@ -15,7 +16,7 @@ const send = (res, status, data) => {
  res.writeHead(status, {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store'});
  res.end(JSON.stringify(data));
 };
- const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/route-map.js':['route-map.js','text/javascript'],'/intervals-activity-ui.js':['intervals-activity-ui.js','text/javascript'],'/kettlebell-core.js':['kettlebell-core.js','text/javascript'],'/kettlebell-ui.js':['kettlebell-ui.js','text/javascript'],'/kettlebell-guidance.js':['kettlebell-guidance.js','text/javascript'],'/kettlebell-demo.js':['kettlebell-demo.js','text/javascript'],'/kettlebell-motion.js':['kettlebell-motion.js','text/javascript'],'/training-research.js':['training-research.js','text/javascript'],'/vendor/three.module.js':['../node_modules/three/build/three.module.js','text/javascript'],'/vendor/three.core.js':['../node_modules/three/build/three.core.js','text/javascript'],'/vendor/leaflet.js':['../node_modules/leaflet/dist/leaflet.js','text/javascript'],'/vendor/leaflet.css':['../node_modules/leaflet/dist/leaflet.css','text/css'],'/assets/author-mark.svg':['assets/author-mark.svg','image/svg+xml'],'/assets/fonts/archivo-latin.woff2':['assets/fonts/archivo-latin.woff2','font/woff2']};
+ const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/route-map.js':['route-map.js','text/javascript'],'/intervals-activity-ui.js':['intervals-activity-ui.js','text/javascript'],'/exercises.json':['exercises.json','application/json'],...Object.fromEntries(['strength-ui','strength-catalog','strength-motion','strength-demo','strength-body'].map(name=>[`/${name}.js`,[name+'.js','text/javascript']])),'/body/body.bin':['body/body.bin','application/octet-stream'],'/body/body-mask.png':['body/body-mask.png','image/png'],...Object.fromEntries(['normal','shade'].map(name=>[`/body/body-${name}.webp`,[`body/body-${name}.webp`,'image/webp']])),...Object.fromEntries(Object.keys(CATALOG).map(id=>[`/thumbs/${id}.webp`,[`thumbs/${id}.webp`,'image/webp']])),'/kettlebell-core.js':['kettlebell-core.js','text/javascript'],'/kettlebell-ui.js':['kettlebell-ui.js','text/javascript'],'/kettlebell-guidance.js':['kettlebell-guidance.js','text/javascript'],'/kettlebell-demo.js':['kettlebell-demo.js','text/javascript'],'/kettlebell-motion.js':['kettlebell-motion.js','text/javascript'],'/training-research.js':['training-research.js','text/javascript'],'/vendor/three.module.js':['../node_modules/three/build/three.module.js','text/javascript'],'/vendor/three.core.js':['../node_modules/three/build/three.core.js','text/javascript'],'/vendor/leaflet.js':['../node_modules/leaflet/dist/leaflet.js','text/javascript'],'/vendor/leaflet.css':['../node_modules/leaflet/dist/leaflet.css','text/css'],'/assets/author-mark.svg':['assets/author-mark.svg','image/svg+xml'],'/assets/fonts/archivo-latin.woff2':['assets/fonts/archivo-latin.woff2','font/woff2']};
 
 async function handle(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
@@ -25,7 +26,7 @@ async function handle(req,res){
  if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/auth/'))return app.handleRequest(req,res,url);
  if(req.method==='GET'&&Object.hasOwn(files,req.url)){
   const [file,type]=files[req.url];
-  try{const contents=await readFile(new URL('./public/'+file,import.meta.url));res.writeHead(200,{'Content-Type':type.startsWith('font/')?type:type+'; charset=utf-8'});res.end(contents);}
+  try{const contents=await readFile(new URL('./public/'+file,import.meta.url));res.writeHead(200,{'Content-Type':/^(text|application\/json)/.test(type)?type+'; charset=utf-8':type});res.end(contents);}
   catch{send(res,404,{error:'找不到本機資源。若剛更新 AIAC，請重新安裝依賴。'});}
  }else send(res,404,{error:'Not found'});
 }

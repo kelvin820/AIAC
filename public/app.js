@@ -1,6 +1,7 @@
 import {clearRouteMap, showRouteMap} from './route-map.js';
 import {intervalsActivityPanel,mountIntervalsActivityDetails} from './intervals-activity-ui.js';
 import {plannedSeconds,sessionTotals} from './kettlebell-core.js';
+import {mountStrength} from './strength-ui.js';
 import {circuitButton,findCircuit,findCircuitResult,mountKettlebell} from './kettlebell-ui.js';
 
 let state;let pending=false;
@@ -185,17 +186,18 @@ function renderLapFacts(laps,label='FIT 分圈') {
    <tbody>${rows}</tbody>
   </table></div></details>`;
 }
-function notice(text){$('#notice').textContent=text;}
+function notice(text){$('#notice').textContent=text;const inDialog=document.querySelector('#move-dialog[open] .st-notice');if(inDialog)inDialog.textContent=text;}
 function showPage(id){
  const previous=document.querySelector('.page:not([hidden])');
  for(const page of document.querySelectorAll('.page'))page.hidden=page.id!==id;
  for(const button of document.querySelectorAll('nav [data-tab]')){
-  const active=button.dataset.tab===id;
+  const active=button.dataset.tab===(document.querySelector(`nav [data-tab="${id}"]`)?id:'more');
   button.classList.toggle('active',active);
   if(active)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  }
  if(previous?.id!==id)window.scrollTo(0,0);
+ strength.show(id);
 }
 
 $('.section-switcher').addEventListener('click',event=>{
@@ -217,6 +219,9 @@ function planWeekDate(direction){
  day.setUTCDate(day.getUTCDate()+Number(direction));
  return day.toISOString().slice(0,10);
 }
+const strength=mountStrength({getState:()=>state,escape:esc,submit:(body,done,after)=>action(async()=>{
+ const result=await api('strength',body);state=result;after?.();render();notice(result.notice??done??'');
+})});
 const kettlebell=mountKettlebell({getState:()=>state,today:()=>planWeekDate('today'),showPage,notify:notice,escape:esc,submit:(command,onSaved)=>action(async()=>{
  state=await api('kettlebell',command);
  onSaved?.();render();
@@ -560,7 +565,7 @@ function renderJournal(){
 }
 
 function focusRecommendation(){
- showPage('today');
+ showPage('coach');
  const card=$('#recommendation');
  card.scrollIntoView({block:'start'});
  card.focus({preventScroll:true});
@@ -824,7 +829,7 @@ function render(){
   ${planDiff(r)}<p>${esc(r.text)}</p>${recommendationDetails(r)}`
   :'<h2>教練建議</h2><p class="muted">需要改課時，從上方選擇「請教練幫我調整」。</p>';
  $('#messages').innerHTML=state.messages.length?state.messages.map(m=>`<div class="message ${m.role==='user'?'user':''}"><span class="who">${m.role==='user'?'YOU':'AIAC COACH'}</span>${esc(m.text)}</div>`).join(''):'<div class="message"><span class="who">AIAC COACH</span>你好，我們先從今天開始。你有多少時間？想練什麼，又有哪些顧慮？</div>';$('#messages').scrollTop=$('#messages').scrollHeight;
- renderDailyOverview();
+ renderDailyOverview();strength.render();
  $('#budget-week-title').textContent=`${week.plan[0].id.slice(5)} 至 ${week.plan.at(-1).id.slice(5)}`;
  renderWeeklyPlan();
  kettlebell.render();
