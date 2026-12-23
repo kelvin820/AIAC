@@ -3,6 +3,7 @@
 import {CATALOG, EQUIPMENT, MUSCLES, PRESETS, SLOTS, TYPES, UNITS, targetText} from './strength-catalog.js';
 import {SUPPORTED, VIEW_TEXT, supportsCamera} from './pose-core.js';
 import {REST_CHOICES, createSets, nextMove, restSeconds} from './workout-core.js';
+import {METRICS, axis, change, moveHistory, movesByLatest, points} from './strength-progress.js';
 
 const demoModule = './strength-demo.js', cameraModule = './pose-ui.js';
 const thumb = id => `./thumbs/${id}.webp`;
@@ -18,7 +19,7 @@ function savePrefs(prefs) { try { localStorage.setItem('aiac-workout', JSON.stri
 
 export function mountStrength({getState, submit, escape:esc}) {
   const $ = s => document.querySelector(s), dialog = $('#move-dialog'), reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  let library = {kind:'simple', slot:'', query:'', shown:40}, data = null, live = null, camera = null, counted = [], editing = false;
+  let library = {kind:'simple', slot:'', query:'', shown:40}, data = null, live = null, camera = null, counted = [], editing = false, allMoves = false, chart = null;
   let run = null, session = false, audio = null, wake = null; const prefs = loadPrefs(), drafts = new Map();
   const view = () => getState().strengthView;
 
@@ -80,8 +81,54 @@ export function mountStrength({getState, submit, escape:esc}) {
     const v = view(), logs = getState().strength?.logs ?? [], root = $('#st-records');
     if (!logs.length) { root.innerHTML = '<article class="card"><h2>還沒有肌力紀錄</h2><p class="muted">完成今天的第一個動作後，組數、次數和重量會出現在這裡。</p><button type="button" class="primary" data-tab="today">看今天的動作</button></article>'; return; }
     root.innerHTML = `<div class="kpi-row st-kpis"><div class="kpi lead"><span>近 7 天</span><strong>${v.week}<small>天</small></strong></div><div class="kpi"><span>累計</span><strong>${new Set(logs.map(l => l.date)).size}<small>天</small></strong></div><div class="kpi"><span>練過的動作</span><strong>${new Set(logs.map(l => l.move)).size}<small>種</small></strong></div></div>
+      ${moveList(logs)}<h2 class="st-section">每天的紀錄</h2>
       ${v.days.map(date => `<article class="card st-day"><h2>${date}</h2><ul>${logs.filter(l => l.date === date).map(l => { const m = CATALOG[l.move]; return `<li><strong>${m.name}</strong><span>${setText(l, m)}</span><span class="small">${[l.rpe ? `RPE ${l.rpe}` : '', l.camera ? '鏡頭計次' : ''].filter(Boolean).join(' · ')}</span><button type="button" class="text-button" data-st-remove="${l.move}" data-date="${date}" aria-label="刪除 ${date} ${m.name}">刪除</button></li>`; }).join('')}</ul></article>`).join('')}`;
   }
+
+  const unitOf = (m, metric) => metric === 'kg' ? 'kg' : UNITS[m.unit];
+  const shortDate = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
+  function moveList(logs) {
+    const list = movesByLatest(logs), shown = allMoves ? list : list.slice(0, 6);
+    return `<h2 class="st-section">每個動作的變化 <span class="small">第一次 → 最近一次</span></h2><div class="st-moves">${shown.map(h => { const m = CATALOG[h.id], c = change(h); return `<button type="button" data-st-progress="${h.id}"><img src="${thumb(h.id)}" width="480" height="400" alt="" loading="lazy"><span><strong>${m.name}</strong><span>${h.sessions.length} 次 · 最近 ${shortDate(h.sessions.at(-1).date)}</span></span><span class="st-change">${c ? `${METRICS[c.metric]}<b>${c.from === c.to ? c.to : `${c.from} → ${c.to}`} ${unitOf(m, c.metric)}</b>` : '再練一次就能比較'}</span></button>`; }).join('')}</div>${list.length > shown.length ? `<button type="button" class="text-button" data-st-all>顯示全部 ${list.length} 個動作</button>` : ''}`;
+  }
+
+  /* ---------- One move over time ---------- */
+  function openProgress(id) {
+    const m = CATALOG[id], h = moveHistory(getState().strength?.logs ?? [], id); if (!h.sessions.length) return;
+    close(); delete dialog.dataset.move; chart = {h, m, metric:h.metrics[0], at:null};
+    const tile = (label, value, note) => `<div class="kpi"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`;
+    dialog.innerHTML = `<div class="st-dialog-head"><div><h2 id="move-title">${m.name}的變化</h2><p class="small">共 ${h.sessions.length} 次，${h.sessions[0].date} 起</p></div><button type="button" class="st-close" data-st-close aria-label="關閉">×</button></div><p class="st-notice" role="alert"></p>
+      <div class="st-progress-body"><div class="kpi-row st-best">${h.bestKg ? tile(METRICS.kg, `${h.bestKg.kg}<small>kg</small>`, `${h.bestKg.kgReps} ${UNITS[m.unit]} · ${h.bestKg.date}`) : ''}${tile(METRICS.reps, `${h.bestReps.reps}<small>${UNITS[m.unit]}</small>`, `${h.bestReps.repsKg ? `${h.bestReps.repsKg} kg · ` : ''}${h.bestReps.date}`)}</div>
+      ${h.metrics.length > 1 ? `<div class="st-kinds" role="group" aria-label="圖表數值">${h.metrics.map(k => `<button type="button" data-st-metric="${k}" aria-pressed="${k === chart.metric}">${k === 'kg' ? '重量' : m.unit === 'seconds' ? '秒數' : '次數'}</button>`).join('')}</div>` : ''}
+      <figure class="st-chart"><figcaption></figcaption><div class="st-plot"></div><p class="small st-chart-note"></p></figure>
+      <div class="st-table"><table><caption class="small">歷次紀錄，新的在上面</caption><thead><tr><th scope="col">日期</th><th scope="col">每組</th><th scope="col">RPE</th></tr></thead><tbody>${[...h.sessions].reverse().map(s => `<tr><th scope="row">${s.date}</th><td>${setText(s, m)}${s.camera ? ' <span class="small">鏡頭計次</span>' : ''}</td><td>${s.rpe ?? '—'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small">數字都來自你的紀錄，沒有估算。沒填重量的那次不會畫在重量圖上。</p><button type="button" class="secondary" data-st-open="${id}">看示範與要領</button></div>`;
+    dialog.showModal(); dialog.scrollTo(0, 0); drawChart();
+  }
+
+  function drawChart() {
+    const plot = dialog.querySelector('.st-plot'); if (!plot || !chart) return;
+    const {h, m, metric} = chart, list = points(h, metric), unit = unitOf(m, metric), W = Math.max(260, plot.clientWidth), H = 220, L = 40, R = 48, T = 16, B = 30;
+    const ticks = axis(list.map(p => p.value), metric !== 'kg'), day = p => Date.parse(`${p.date}T12:00:00Z`), first = day(list[0]), span = day(list.at(-1)) - first;
+    const x = p => span ? L + 8 + (day(p) - first) / span * (W - L - R - 8) : (L + W - R) / 2, y = v => T + (ticks.at(-1) - v) / (ticks.at(-1) - ticks[0]) * (H - T - B), last = list.at(-1);
+    dialog.querySelector('.st-chart figcaption').textContent = `每次訓練${metric === 'kg' ? '最重一組的重量' : m.unit === 'seconds' ? '撐最久的一組' : '次數最多的一組'}（${unit}）`;
+    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" tabindex="0" role="img" aria-label="${m.name}，${list.length > 1 ? `${list.length} 次，從 ${list[0].value} 到 ${last.value} ${unit}。用左右方向鍵逐次查看。` : `只有 1 次，${last.value} ${unit}`}">${ticks.map(t => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
+      <text class="axis" x="${span ? L + 8 : x(last)}" y="${H - 8}" text-anchor="${span ? 'start' : 'middle'}">${shortDate(list[0].date)}</text>${span ? `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${shortDate(last.date)}</text>` : ''}
+      <line class="cross" y1="${T}" y2="${H - B}" visibility="hidden"/>${span ? `<polyline class="line" points="${list.map(p => `${x(p).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')}"/>` : ''}${list.length <= 40 ? list.map(p => `<circle class="dot" cx="${x(p).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="4.5"/>`).join('') : ''}<circle class="dot now" r="6.5" visibility="hidden"/><text class="end" x="${x(last) + 10}" y="${y(last.value) + 4}">${last.value}</text></svg><div class="st-tip" role="status" hidden></div>`;
+    dialog.querySelector('.st-chart-note').textContent = list.length < 2 ? '只有 1 次紀錄，再練一次就能比較。' : metric === 'reps' && h.bestKg ? '加重後次數變少，不代表退步，請和重量一起看。' : '';
+    const svg = plot.querySelector('svg'), tip = plot.querySelector('.st-tip'), cross = svg.querySelector('.cross'), now = svg.querySelector('.now');
+    const hide = () => { chart.at = null; tip.hidden = true; for (const el of [cross, now]) el.setAttribute('visibility', 'hidden'); };
+    const show = i => {
+      const p = list[chart.at = Math.max(0, Math.min(list.length - 1, i))], px = x(p), s = p.session;
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px); now.setAttribute('cx', px); now.setAttribute('cy', y(p.value)); for (const el of [cross, now]) el.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<strong>${p.value} ${unit}</strong><span>${p.date}</span><span>${setText(s, m)}</span>${s.rpe ? `<span>RPE ${s.rpe}</span>` : ''}`; tip.hidden = false;
+      tip.style.left = `${Math.max(0, Math.min(W - tip.offsetWidth, px < W / 2 ? px + 12 : px - tip.offsetWidth - 12))}px`;
+    };
+    svg.onpointermove = svg.onpointerdown = e => { const at = (e.clientX - svg.getBoundingClientRect().left) * W / svg.getBoundingClientRect().width; show(list.reduce((best, p, i) => Math.abs(x(p) - at) < Math.abs(x(list[best]) - at) ? i : best, 0)); };
+    svg.onpointerleave = e => { if (e.pointerType === 'mouse') hide(); }; svg.onblur = hide;
+    svg.onkeydown = e => { const step = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (!step) return; e.preventDefault(); show(chart.at === null ? step > 0 ? 0 : list.length - 1 : chart.at + step); };
+  }
+  addEventListener('resize', () => { if (chart && dialog.open) drawChart(); });
 
   /* ---------- One move: demo, cues, record ---------- */
   const row = (m, set, i) => `<div class="st-set${run && i < run.sets.done ? ' is-done' : ''}"><span>第 ${i + 1} 組${run && i < run.sets.done ? ' ✓' : ''}</span><label>${m.unit === 'seconds' ? '秒數' : m.unit === 'side' ? '每邊次數' : '次數'}<input name="reps" type="number" inputmode="numeric" min="1" max="${m.unit === 'seconds' ? 600 : 100}" required value="${set.reps}"></label>${m.weight ? `<label>重量（kg）<input name="kg" type="number" inputmode="decimal" min="0" max="300" step="0.25" value="${set.kg ?? ''}" placeholder="選填"></label>` : ''}<button type="button" class="text-button" data-st-drop aria-label="移除第 ${i + 1} 組">移除</button></div>`;
@@ -101,7 +148,7 @@ export function mountStrength({getState, submit, escape:esc}) {
         <p class="small"><span class="st-dot"></span>發光處：${m.work.map(x => MUSCLES[x]).join('、')}。亮度是示意，不是量測值。</p></div>
       <div class="st-info"><h3>這樣做</h3><ol>${m.cues.map(c => `<li>${c}</li>`).join('')}</ol><h3>常見錯誤</h3><ul>${m.mistakes.map(c => `<li>${c}</li>`).join('')}</ul>
         ${pick ? supportsCamera(id) ? `<div class="st-camera-offer"><button type="button" class="secondary" data-st-camera>開前鏡頭跟練並計次</button><p class="small">${VIEW_TEXT[SUPPORTED[id].view]}，和示範並排對照。影像不離開這台裝置。</p></div>` : '<p class="small st-camera-offer">這個動作用鏡頭看不清楚，請看示範並手動記錄。</p>' : ''}
-        ${pick ? `<form id="st-log"><h3>${log ? '修改今天的紀錄' : '記錄今天'}</h3>${run ? `<div class="st-prefs"><label>組間休息<select data-st-rest>${REST_CHOICES.map(n => `<option value="${n}"${n === prefs.rest ? ' selected' : ''}>${n} 秒</option>`).join('')}</select></label><label class="st-kit"><input type="checkbox" data-st-sound${prefs.sound ? ' checked' : ''}> 提示音</label></div>` : ''}${before ? `<p class="small">上次 ${before.date}：${setText(before, m)}</p>` : ''}<div class="st-sets"></div><button type="button" class="text-button" data-st-add>＋ 加一組</button>
+        ${pick ? `<form id="st-log"><h3>${log ? '修改今天的紀錄' : '記錄今天'}</h3>${run ? `<div class="st-prefs"><label>組間休息<select data-st-rest>${REST_CHOICES.map(n => `<option value="${n}"${n === prefs.rest ? ' selected' : ''}>${n} 秒</option>`).join('')}</select></label><label class="st-kit"><input type="checkbox" data-st-sound${prefs.sound ? ' checked' : ''}> 提示音</label></div>` : ''}${before ? `<p class="small">上次 ${before.date}：${setText(before, m)}${session ? '' : ` <button type="button" class="text-button" data-st-progress="${id}">看歷次變化</button>`}</p>` : ''}<div class="st-sets"></div><button type="button" class="text-button" data-st-add>＋ 加一組</button>
           <label>這個動作有多累？<select name="rpe"><option value="">不記錄</option>${[[5, '輕鬆，還能做很多下'], [6, '還能做 4 下'], [7, '還能做 3 下'], [8, '還能做 2 下'], [9, '還能做 1 下'], [10, '到極限']].map(([n, t]) => `<option value="${n}"${log?.rpe === n ? ' selected' : ''}>RPE ${n} · ${t}</option>`).join('')}</select></label>
           <div class="actions"><button class="primary" type="submit" data-st-save>${log ? '儲存修改' : '完成並記錄'}</button>${log ? '' : `<button type="button" class="secondary" data-st-swap="${id}">換一個</button>`}<button type="button" class="danger" data-st-pain="${id}">會痛，停止這個動作</button></div></form>` : v.ready && v.exclusions.some(e => e.move === id) ? '<p class="st-rest">這個動作因疼痛停用中。</p>' : '<p class="small">這個動作不在今天的清單裡，可以先看示範。</p>'}</div></div>${run ? '<div class="st-guide" role="group" aria-label="帶練"></div>' : ''}`;
     if (pick) drawSets(m, sets);
@@ -123,7 +170,7 @@ export function mountStrength({getState, submit, escape:esc}) {
   let helperData; const helpersOf = async id => { helperData ??= fetch('./exercises.json').then(r => r.json()).then(d => new Map(d.exercises.map(e => [e.id, e.secondary]))).catch(() => new Map()); return (await helperData).get(id) ?? []; };
   // keep: another move of the same workout opens next. Sets already done but not recorded come back when the move is reopened today.
   function close(keep = false) {
-    const entry = live; live = null; stopCamera(); entry?.demo?.dispose();
+    const entry = live; live = null; chart = null; stopCamera(); entry?.demo?.dispose();
     if (run) { clearInterval(run.timer); if (run.sets.done) drafts.set(run.id, {date:view().today, sets:readSets(), done:run.sets.done, camera:dialog.dataset.camera === '1'}); else drafts.delete(run.id); run = null; }
     if (!keep) { session = false; void wake?.release().catch(() => {}); wake = null; }
     if (dialog.open) dialog.close();
@@ -225,6 +272,9 @@ export function mountStrength({getState, submit, escape:esc}) {
     else if (d.stPain) { if (window.confirm(`停止「${CATALOG[d.stPain].name}」並不再推薦，直到你自己恢復它？`)) send({action:'swap', move:d.stPain, reason:'pain'}, null, () => { forget(d.stPain); close(); }); }
     else if (d.stClear) send({action:'clear-pain', move:d.stClear}, '已恢復推薦這個動作。');
     else if (d.stRemove) { if (window.confirm(`刪除 ${d.date}「${CATALOG[d.stRemove].name}」的紀錄？`)) send({action:'remove-log', date:d.date, move:d.stRemove}, '已刪除這筆紀錄。'); }
+    else if (d.stProgress) openProgress(d.stProgress);
+    else if ('stAll' in d) { allMoves = true; renderRecords(); }
+    else if (d.stMetric && chart) { chart.metric = d.stMetric; for (const x of dialog.querySelectorAll('[data-st-metric]')) x.setAttribute('aria-pressed', String(x === b)); drawChart(); }
     else if ('stMore' in d) { library.shown += 60; renderLibrary(); }
     else if (d.stKind) { library = {...library, kind:d.stKind, shown:40}; for (const x of document.querySelectorAll('[data-st-kind]')) x.setAttribute('aria-pressed', String(x === b)); renderLibrary(); }
     else if (dialog.dataset.move && dialog.contains(b)) {
