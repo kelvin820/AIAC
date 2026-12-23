@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {CATALOG, EQUIPMENT, PRESETS, canDo} from '../public/strength-catalog.js';
+import {CATALOG, EQUIPMENT, MUSCLES, PRESETS, PULL_KIT, canDo} from '../public/strength-catalog.js';
 import {getClip} from '../public/strength-motion.js';
 import {emptyStrength, prescribe, progressFor, restoreStrength, strengthAction, strengthForCoach, strengthView} from '../src/strength-coach.mjs';
 import {initialState} from '../src/initial-state.mjs';
@@ -19,8 +19,8 @@ test('curated moves exist in the data, have a demo, and use its muscles; no Move
   const raw = await readFile(new URL('../public/exercises.json', import.meta.url), 'utf8'), data = new Map(JSON.parse(raw).exercises.map(e => [e.id, e]));
   assert.doesNotMatch(raw, /previews\.movekit\.com|\.mp4|\.webm|\.webp/);
   for (const [id, move] of Object.entries(CATALOG)) {
-    assert.ok(data.has(id), id); assert.ok(getClip(id), id);
-    assert.deepEqual([...move.work].sort(), [...data.get(id).primary].sort(), id);
+    assert.ok(getClip(id), id); assert.equal(data.has(id), !move.own, id); assert.ok(move.work.length && move.work.every(x => MUSCLES[x]), id);
+    if (!move.own) assert.deepEqual([...move.work].sort(), [...data.get(id).primary].sort(), id);
     for (const other of [move.easier, move.harder]) if (other) assert.ok(CATALOG[other], `${id} -> ${other}`);
   }
 });
@@ -44,6 +44,29 @@ test('training every other day in a gym brings up the four example moves, mostly
   }
   assert.ok(simple / total >= .75, `${simple}/${total}`);
   for (const id of ['dumbbell-goblet-squat', 'dumbbell-seated-overhead-press', 'lat-pulldown', 'supermans']) assert.ok(seen.has(id), id);
+});
+
+// Trains every other day and returns the pull moves the coach chose.
+const pulls = (equipment, sessions = 24) => { const s = setup(equipment), out = []; for (let i = 0; i < sessions * 2; i += 2) { const date = back(-i), move = strengthView(s, date).picks[2].move; out.push(move); strengthAction(s, {action:'log', move, sets:[{reps:8}], rpe:7}, date, `${date}T08:00:00.000Z`); } return out; };
+
+test('without pulling equipment four pull moves rotate and alternate direction', () => {
+  for (const equipment of [[], ['chair'], ['bench', 'machine']]) {
+    const list = pulls(equipment);
+    assert.deepEqual([...new Set(list)].sort(), ['prone-t-raise', 'prone-w-pull', 'prone-y-t-raises', 'reverse-snow-angel']);
+    for (let i = 1; i < list.length; i++) assert.notEqual(CATALOG[list[i]].type, CATALOG[list[i - 1]].type);
+  }
+});
+
+test('with any pulling equipment the bodyweight stand-ins are never suggested, not even after doing them', () => {
+  for (const item of PULL_KIT) for (const id of pulls([item])) assert.ok(!CATALOG[id].noKitOnly, `${item}: ${id}`);
+  const s = setup([]);
+  s.strength.day = {date:today, key:'strength:false', picks:[{slot:'pull', move:'prone-w-pull'}]}; assert.equal(strengthView(s, today).picks[2].move, 'prone-w-pull');
+  strengthAction(s, {action:'equipment', equipment:['dumbbell']}, today, now);
+  const pick = strengthView(s, today).picks[2]; assert.ok(!CATALOG[pick.move].noKitOnly); assert.ok(pick.options.every(id => !CATALOG[id].noKitOnly));
+  // A workout that already started keeps its list.
+  const m = setup([]); m.strength.day = {date:today, key:'strength:false', picks:[{slot:'lower', move:'glute-bridge'}, {slot:'pull', move:'prone-w-pull'}]};
+  strengthAction(m, {action:'log', move:'glute-bridge', sets:[{reps:8}]}, today, now); strengthAction(m, {action:'equipment', equipment:['dumbbell']}, today, now);
+  assert.ok(ids(strengthView(m, today)).includes('prone-w-pull'));
 });
 
 test('without history, bodyweight and dumbbell moves come before other equipment', () => {

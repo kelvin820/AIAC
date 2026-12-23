@@ -30,6 +30,7 @@ AIAC 借用或改寫的第三方內容。新增借用時，在借用的檔案頂
 
 - 用途：動作名稱、肌群、器材與難度（`public/exercises.json`，711 個動作）。
 - Exercise data by MoveKit (https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 來源：[movekit-dev/exercise-database](https://github.com/movekit-dev/exercise-database) `v1.0.20261222`。
+- 俯臥 T 字上舉、俯臥 W 字下拉、反向雪天使為 AIAC 自編，不是 MoveKit 資料。
 - 修改：只保留部分欄位，名稱轉為繁體中文並調整用語，14 個缺少中文的名稱由 AIAC 補譯。以 `scripts/import-exercises.mjs` 產生。
 - 影片、海報與教學文字不在授權範圍，未使用。精選清單的要領與常見錯誤由 AIAC 撰寫。
 

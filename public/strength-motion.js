@@ -239,6 +239,20 @@ function yRaise(u) {
   const pitch = mix(90, 85, u);
   return {...PRONE, pitch, nod:-4, bend:pitch - 90, feet:pair(s => [s * .10, .08, -.845]), footPitch:[88, 88], hands:pair(s => add(shoulderAt(PRONE.hip, pitch, s), [s * .30, mix(-.05, .17, u), .43])), elbowPole:pair(s => [s, .3, 0])};
 }
+// Arms straight out to the sides, thumbs up.
+function tRaise(u) {
+  const pitch = mix(90, 85, u);
+  return {...PRONE, pitch, nod:-4, bend:pitch - 90, feet:pair(s => [s * .10, .08, -.845]), footPitch:[88, 88], hands:pair(s => add(shoulderAt(PRONE.hip, pitch, s), [s * mix(.52, .50, u), mix(-.06, .15, u), .02])), elbowPole:pair(() => [0, .3, -1])};
+}
+// Chest stays a little off the floor; the elbows travel from overhead to the ribs.
+function wPull(u) {
+  const pitch = 84;
+  return {...PRONE, pitch, nod:-4, bend:pitch - 90, grip:'down', feet:pair(s => [s * .10, .08, -.845]), footPitch:[88, 88], hands:pair(s => add(shoulderAt(PRONE.hip, pitch, s), [s * mix(.06, .20, u), mix(.03, .07, u), mix(.51, .03, u)])), elbowPole:pair(s => [s * mix(1, .5, u), .25, mix(0, -1, u)])};
+}
+function snowAngel(u) {
+  const pitch = 85, a = rad(mix(8, 158, u));
+  return {...PRONE, pitch, nod:-4, bend:pitch - 90, grip:'down', feet:pair(s => [s * .10, .08, -.845]), footPitch:[88, 88], hands:pair(s => add(shoulderAt(PRONE.hip, pitch, s), [s * REACH * .99 * Math.sin(a), mix(.04, .05, u), REACH * .99 * Math.cos(a)])), elbowPole:pair(() => [0, 1, 0])};
+}
 function superman(u) {
   const pitch = mix(90, 76, u);
   return {...PRONE, pitch, nod:-4, bend:pitch - 90, grip:'down', feet:pair(s => [s * .10, mix(.08, .27, u), -.82]), footPitch:[88, 88], kneePole:[0, -1, 0], hands:pair(s => add(shoulderAt(PRONE.hip, pitch, s), [s * .02, mix(-.05, .10, u), .52])), elbowPole:pair(s => [s, 0, 0])};
@@ -319,7 +333,7 @@ export const clips = {
   'dumbbell-single-arm-neutral-overhead-press':clip(overheadPress({one:'neutral'}), {props:['dumbbell-one'], view:24, alternate:true}), 'dumbbell-single-arm-row':clip(supportedRow, {props:['dumbbell-one', 'hand-stool'], view:48, alternate:true}), 'dumbbell-rear-delt-fly':clip(reverseFly, {props:['dumbbells'], view:42}),
   'dumbbell-row-bilateral':clip(bentRow(false), {props:['dumbbells'], view:64}), 'kettlebell-single-arm-row':clip(bentRow(true), {props:['kettlebell-one'], view:64, alternate:true}),
   'band-row':clip(seatedRow({seat:.11, footZ:.80, footY:.12}), {floor:true, props:['band-soles'], view:68}), 'machine-seated-cable-row':clip(seatedRow({seat:.42, footZ:.70, footY:.40}), {props:['row-bench', 'low-cable'], view:66}),
-  'prone-y-t-raises':clip(yRaise, {floor:true, view:58}), 'dumbbell-curl':clip(curl, {props:['dumbbells-across'], view:48}),
+  'prone-y-t-raises':clip(yRaise, {floor:true, view:58}), 'prone-t-raise':clip(tRaise, {floor:true, view:48}), 'prone-w-pull':clip(wPull, {floor:true, view:48}), 'reverse-snow-angel':clip(snowAngel, {floor:true, view:48, seconds:6}), 'dumbbell-curl':clip(curl, {props:['dumbbells-across'], view:48}),
   'lat-pulldown':clip(pulldown(false), {props:['seat-flat', 'lat-bar'], view:36}), 'band-kneeling-pulldown':clip(pulldown(true), {props:['band-high'], view:40}),
   supermans:clip(superman, {floor:true, view:72}), 'bird-dog':clip(birdDog, {floor:true, view:72, alternate:true, seconds:5}), 'dead-bug':clip(deadBug, {floor:true, view:64, alternate:true, seconds:5}), 'front-plank':clip(plank, {floor:true, view:74}),
   'cat-camel':clip(catCamel, {floor:true, view:80, cycle:true, seconds:6}), 'thread-the-needle':clip(threadNeedle, {floor:true, view:35, alternate:true, seconds:6}),

@@ -1,5 +1,6 @@
-// The beginner catalogue: the only moves the daily coach may recommend. Slugs match public/exercises.json
-// and have a demonstration in strength-motion.js. Cues are written for AIAC, not taken from MoveKit.
+// The beginner catalogue: the only moves the daily coach may recommend. Slugs match public/exercises.json, except
+// moves marked own, which AIAC wrote because the data has no beginner version. All of them
+// have a demonstration in strength-motion.js. Cues are written for AIAC, not taken from MoveKit.
 export const EQUIPMENT = {
   dumbbell:{label:'啞鈴'}, kettlebell:{label:'壺鈴'}, band:{label:'彈力帶'}, chair:{label:'穩固的椅子或矮桌'}, bench:{label:'訓練椅'},
   cable:{label:'滑輪機'}, machine:{label:'固定式機械（腿推、推胸、肩推）'},
@@ -54,9 +55,13 @@ export const CATALOG = {
   'band-row':move('坐姿彈力帶划船', 'pull', 'horizontal', ['band'], ['坐在地上，彈力帶繞過腳掌', '背打直，把手拉向肚臍兩側', '肩胛往後夾，再慢慢放回'], ['上身前後擺動', '彈力帶沒卡穩腳掌'], {easier:'prone-y-t-raises'}),
   'machine-seated-cable-row':move('坐姿滑輪划船', 'pull', 'horizontal', ['cable'], ['膝蓋微彎坐穩，背打直', '把手拉向肚臍', '慢慢放回，肩膀不要被拉走'], ['上身大幅後仰', '聳肩'], {weight:true, easier:'prone-y-t-raises'}),
   'prone-y-t-raises':move('俯臥 Y 字上舉', 'pull', 'horizontal', [], ['趴著，雙手往前上方伸成 Y 字，拇指朝上', '肩胛往下往後，手臂抬離地面', '停一下，再慢慢放下'], ['聳肩', '抬頭看前方'], {target:[8, 12]}),
+  // Pull without equipment: only recommended when there is nothing to pull on (S2)
+  'prone-t-raise':move('俯臥 T 字上舉', 'pull', 'horizontal', [], ['趴著，雙手往兩側打開成 T 字，拇指朝上', '肩胛往中間夾，手臂抬離地面', '停一下，再慢慢放下'], ['聳肩', '抬頭看前方'], {own:true, noKitOnly:true, target:[8, 12], easier:'prone-w-pull'}),
+  'prone-w-pull':move('俯臥 W 字下拉', 'pull', 'vertical', [], ['趴著，胸口微微離地，雙手往前伸', '手肘往身體兩側拉，手臂成 W 字', '肩胛夾緊停一下，再慢慢往前伸'], ['聳肩', '胸口抬太高擠壓腰部'], {own:true, noKitOnly:true, target:[8, 12], harder:'reverse-snow-angel'}),
   // Pull: vertical
   'lat-pulldown':move('高位下拉', 'pull', 'vertical', ['cable'], ['大腿固定好，雙手比肩略寬握桿', '肩膀先往下沉，再把桿拉向上胸', '慢慢放回到手臂伸直'], ['身體大幅後仰借力', '把桿拉到頸後'], {weight:true, easier:'band-kneeling-pulldown'}),
   'band-kneeling-pulldown':move('跪姿彈力帶下拉', 'pull', 'vertical', ['band'], ['彈力帶固定在上方牢固處，先試拉確認', '跪姿，手肘往身體兩側下拉', '慢慢放回到手臂伸直'], ['固定點不牢', '用腰部後仰借力'], {easier:'prone-y-t-raises'}),
+  'reverse-snow-angel':move('反向雪天使', 'pull', 'vertical', [], ['趴著，手臂伸直往前，微微離地', '手臂貼著地面上方，往兩側畫大弧到臀部旁', '沿原路慢慢畫回前方，手全程不碰地'], ['手臂掉到地上', '聳肩或抬頭'], {own:true, noKitOnly:true, target:[6, 10], easier:'prone-w-pull'}),
   // Core and posterior chain
   supermans:move('超人式', 'core', 'core', [], ['趴著，雙手往前伸', '手臂與雙腿同時微微抬離地面', '停一下，再慢慢放下'], ['抬太高擠壓腰部', '用甩的'], {easier:'bird-dog'}),
   'bird-dog':move('鳥狗式', 'core', 'core', [], ['四足跪姿，手在肩下、膝在髖下', '伸出對側的手和腳到與身體同高', '停一下收回，左右交替'], ['骨盆歪斜', '腰部下塌'], {unit:'side', target:[6, 10], easier:'dead-bug'}),
@@ -72,13 +77,14 @@ export const CATALOG = {
   'dumbbell-curl':move('啞鈴彎舉', 'extra', 'arms', ['dumbbell'], ['手肘靠近身體固定', '把啞鈴彎向肩膀', '慢慢放下到手臂伸直'], ['身體前後擺動', '手肘往前跑'], {weight:true}),
   'dumbbell-lateral-raise':move('啞鈴側平舉', 'extra', 'shoulders', ['dumbbell'], ['手肘微彎，手臂往兩側抬起', '抬到肩膀高度就好', '慢慢放下'], ['聳肩', '重量太重而甩動'], {weight:true}),
 };
-// Muscles as classified by MoveKit (CC BY 4.0); tests keep them equal to exercises.json.
+// Muscles as classified by MoveKit (CC BY 4.0); tests keep them equal to exercises.json. Own moves are classified by AIAC.
 const WORK = {
   'bodyweight-squat':'Glutes,Quadriceps', 'bodyweight-box-squat':'Glutes,Quadriceps', 'dumbbell-goblet-squat':'Glutes,Quadriceps', 'kettlebell-goblet-squat':'Quadriceps', 'bodyweight-reverse-lunge':'Glutes,Quadriceps', 'machine-leg-press':'Glutes,Quadriceps', 'dumbbell-goblet-reverse-lunge':'Glutes,Quadriceps', 'dumbbell-sumo-squat':'Glutes,Quadriceps', 'single-leg-glute-bridge':'Glutes',
   'glute-bridge':'Glutes', 'good-mornings':'Glutes,Hamstrings', 'dumbbell-deadlift':'Hamstrings,Glutes', 'kettlebell-romanian-deadlift':'Glutes,Hamstrings', 'band-romanian-deadlift':'Glutes,Hamstrings',
   'bodyweight-knee-push-ups':'Chest', 'incline-push-up':'Chest', 'push-up':'Chest', 'floor-press':'Chest,Triceps', 'dumbbell-bench-press':'Chest', 'machine-chest-press':'Chest',
   'dumbbell-seated-overhead-press':'Shoulders', 'standing-dumbbell-overhead-press':'Shoulders', 'band-overhead-press':'Shoulders', 'dumbbell-single-arm-neutral-overhead-press':'Shoulders', 'single-arm-kettlebell-military-press-to-side':'Shoulders', 'selectorized-overhead-press-machine':'Shoulders',
   'dumbbell-row-bilateral':'Trapezius,Back', 'kettlebell-single-arm-row':'Back', 'dumbbell-single-arm-row':'Back', 'dumbbell-rear-delt-fly':'Shoulders', 'band-row':'Back', 'machine-seated-cable-row':'Back', 'prone-y-t-raises':'Trapezius,Shoulders', 'lat-pulldown':'Back', 'band-kneeling-pulldown':'Back',
+  'prone-t-raise':'Trapezius,Shoulders', 'prone-w-pull':'Back,Trapezius', 'reverse-snow-angel':'Back,Trapezius,Shoulders',
   supermans:'Lower Back', 'bird-dog':'Core,Lower Back', 'dead-bug':'Core', 'front-plank':'Core', 'cat-camel':'Lower Back,Core', 'thread-the-needle':'Back', 'half-kneeling-hip-flexor-rock':'Quadriceps', 'arm-circles-front-back':'Shoulders', 'prone-press-up-spinal-extension':'Lower Back',
   'dumbbell-curl':'Biceps', 'dumbbell-lateral-raise':'Shoulders',
 };
@@ -88,3 +94,7 @@ export const targetText = m => `${m.target[0]}–${m.target[1]} ${UNITS[m.unit]}
 // A training bench also works as the sturdy seat.
 export const owned = equipment => new Set([...(equipment ?? []), ...(equipment?.includes('bench') ? ['chair'] : [])]);
 export const canDo = (id, equipment) => { const have = owned(equipment); return CATALOG[id].need.every(item => have.has(item)); };
+// Equipment that gives a pull real resistance.
+export const PULL_KIT = ['dumbbell', 'kettlebell', 'band', 'cable'];
+// Whether the coach may suggest it: doable, and not a stand-in for equipment the user has.
+export const suits = (id, equipment) => canDo(id, equipment) && !(CATALOG[id].noKitOnly && PULL_KIT.some(item => equipment?.includes(item)));
