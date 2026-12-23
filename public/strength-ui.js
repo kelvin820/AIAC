@@ -1,17 +1,18 @@
 // Today's four moves, the move library and the strength log. Rules live in src/strength-coach.mjs;
 // this file only shows its result and sends what the user did. Nothing here calls an LLM.
 import {CATALOG, EQUIPMENT, MUSCLES, PRESETS, SLOTS, TYPES, UNITS, targetText} from './strength-catalog.js';
+import {SUPPORTED, VIEW_TEXT, supportsCamera} from './pose-core.js';
 
-const demoModule = './strength-demo.js';
+const demoModule = './strength-demo.js', cameraModule = './pose-ui.js';
 const thumb = id => `./thumbs/${id}.webp`;
 const kindOf = m => m.need.includes('dumbbell') ? 'dumbbell' : m.need.every(x => x === 'chair') ? 'bodyweight' : 'other';
 const KINDS = {simple:'徒手與啞鈴', bodyweight:'只看徒手', dumbbell:'只看啞鈴', other:'其他器材', all:'全部'};
 const REASONS = {'no-equipment':'沒有器材或被占用', 'too-hard':'太難了', other:'想換別的'};
-const setText = (log, m) => log.sets.map(s => `${s.reps}${s.kg ? ` × ${s.kg} kg` : ''}`).join('、') + ` ${UNITS[m.unit]}`;
+const setText = (log, m) => log.sets.map(s => `${s.reps} ${UNITS[m.unit]}${s.kg ? ` × ${s.kg} kg` : ''}`).join('、');
 
 export function mountStrength({getState, submit, escape:esc}) {
   const $ = s => document.querySelector(s), dialog = $('#move-dialog'), reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  let library = {kind:'simple', slot:'', query:'', shown:40}, data = null, live = null, editing = false;
+  let library = {kind:'simple', slot:'', query:'', shown:40}, data = null, live = null, camera = null, counted = [], editing = false;
   const view = () => getState().strengthView;
 
   /* ---------- Today ---------- */
@@ -84,16 +85,16 @@ export function mountStrength({getState, submit, escape:esc}) {
     const sets = log?.sets ?? (pick ? Array.from({length:v.sets}, (_, i) => ({reps:m.target[0], kg:before?.sets[Math.min(i, before.sets.length - 1)]?.kg ?? null})) : []);
     close(); dialog.dataset.move = id; dialog.dataset.camera = log?.camera ? '1' : '';
     dialog.innerHTML = `<div class="st-dialog-head"><div><h2 id="move-title">${m.name}</h2><p class="small">${SLOTS[m.slot]} · ${TYPES[m.type]} · ${m.need.length ? m.need.map(x => EQUIPMENT[x].label).join('、') : '徒手'}</p></div><button type="button" class="st-close" data-st-close aria-label="關閉">×</button></div><p class="st-notice" role="alert"></p>
-      <div class="st-dialog-body"><div class="st-visual"><div class="st-stage"><canvas role="img" aria-label="${m.name}的 3D 示範，可左右拖曳旋轉"></canvas><p class="st-stage-note" role="status">載入 3D 示範…</p></div>
+      <div class="st-dialog-body"><div class="st-visual"><div class="st-cam"></div><div class="st-stage"><canvas role="img" aria-label="${m.name}的 3D 示範，可左右拖曳旋轉"></canvas><p class="st-stage-note" role="status">載入 3D 示範…</p></div>
         <div class="st-controls" role="group" aria-label="示範控制"><button type="button" class="secondary" data-st-play>暫停</button><button type="button" class="secondary" data-st-slow aria-pressed="false">慢速</button><button type="button" class="secondary" data-st-view="0">正面</button><button type="button" class="secondary" data-st-view="1.571">側面</button><button type="button" class="secondary" data-st-view="3.142">背面</button></div>
         <p class="small"><span class="st-dot"></span>發光處：${m.work.map(x => MUSCLES[x]).join('、')}。亮度是示意，不是量測值。</p></div>
       <div class="st-info"><h3>這樣做</h3><ol>${m.cues.map(c => `<li>${c}</li>`).join('')}</ol><h3>常見錯誤</h3><ul>${m.mistakes.map(c => `<li>${c}</li>`).join('')}</ul>
-        <div id="st-camera-slot"></div>
+        ${pick ? supportsCamera(id) ? `<div class="st-camera-offer"><button type="button" class="secondary" data-st-camera>開前鏡頭跟練並計次</button><p class="small">${VIEW_TEXT[SUPPORTED[id].view]}，和示範並排對照。影像不離開這台裝置。</p></div>` : '<p class="small st-camera-offer">這個動作用鏡頭看不清楚，請看示範並手動記錄。</p>' : ''}
         ${pick ? `<form id="st-log"><h3>${log ? '修改今天的紀錄' : '記錄今天'}</h3>${before ? `<p class="small">上次 ${before.date}：${setText(before, m)}</p>` : ''}<div class="st-sets"></div><button type="button" class="text-button" data-st-add>＋ 加一組</button>
           <label>這個動作有多累？<select name="rpe"><option value="">不記錄</option>${[[5, '輕鬆，還能做很多下'], [6, '還能做 4 下'], [7, '還能做 3 下'], [8, '還能做 2 下'], [9, '還能做 1 下'], [10, '到極限']].map(([n, t]) => `<option value="${n}"${log?.rpe === n ? ' selected' : ''}>RPE ${n} · ${t}</option>`).join('')}</select></label>
           <div class="actions"><button class="primary" type="submit">${log ? '儲存修改' : '完成並記錄'}</button><button type="button" class="danger" data-st-pain="${id}">會痛，停止這個動作</button></div></form>` : v.ready && v.exclusions.some(e => e.move === id) ? '<p class="st-rest">這個動作因疼痛停用中。</p>' : '<p class="small">這個動作不在今天的清單裡，可以先看示範。</p>'}</div></div>`;
     if (pick) drawSets(m, sets);
-    dialog.showModal(); document.dispatchEvent(new CustomEvent('aiac-move-open', {detail:{id, pick:Boolean(pick)}})); void startDemo(id, m);
+    counted = []; dialog.showModal(); void startDemo(id, m);
   }
 
   async function startDemo(id, m) {
@@ -109,7 +110,24 @@ export function mountStrength({getState, submit, escape:esc}) {
     } catch { if (live === entry) lost(); }
   }
   let helperData; const helpersOf = async id => { helperData ??= fetch('./exercises.json').then(r => r.json()).then(d => new Map(d.exercises.map(e => [e.id, e.secondary]))).catch(() => new Map()); return (await helperData).get(id) ?? []; };
-  function close() { const entry = live; live = null; entry?.demo?.dispose(); document.dispatchEvent(new Event('aiac-move-close')); if (dialog.open) dialog.close(); }
+  function close() { const entry = live; live = null; stopCamera(); entry?.demo?.dispose(); if (dialog.open) dialog.close(); }
+
+  /* The camera only fills in the number of repetitions. Nothing is saved until the user presses the record button. */
+  function stopCamera() { const c = camera; camera = null; dialog.classList.remove('is-camera'); c?.stop?.(); }
+  async function openCamera() {
+    if (camera) return; const id = dialog.dataset.move, m = CATALOG[id], entry = camera = {};
+    dialog.classList.add('is-camera'); dialog.scrollTo(0, 0);
+    if (live) { live.angle = SUPPORTED[id].view === 'side' ? Math.PI / 2 : 0; live.demo?.view(live.angle); }
+    try {
+      const {startCamera} = await import(cameraModule); if (camera !== entry) return;
+      entry.stop = startCamera(dialog.querySelector('.st-cam'), id, {
+        onSet:({reps}) => { counted.push(m.unit === 'side' ? Math.max(1, Math.round(reps / 2)) : reps); fill(counted.slice(-10)); },
+        onFacing:way => { if (live) { live.angle = way * Math.PI / 2; live.demo?.view(live.angle); } },
+        onStop:() => { if (camera === entry) { camera = null; dialog.classList.remove('is-camera'); } dialog.querySelector('[data-st-camera]')?.focus(); },
+      }).stop;
+    } catch { if (camera === entry) { stopCamera(); dialog.querySelector('.st-notice').textContent = '無法載入鏡頭跟練，請用手動方式記錄。'; } }
+  }
+  function fill(sets) { const m = CATALOG[dialog.dataset.move]; if (!dialog.querySelector('.st-sets')) return; const old = readSets(); drawSets(m, sets.map((reps, i) => ({reps, kg:old[Math.min(i, old.length - 1)]?.kg ?? null}))); dialog.dataset.camera = '1'; }
 
   function openSwap(id) {
     const m = CATALOG[id], pick = view().picks.find(p => p.move === id); close(); delete dialog.dataset.move;
@@ -138,7 +156,8 @@ export function mountStrength({getState, submit, escape:esc}) {
     else if (d.stKind) { library = {...library, kind:d.stKind, shown:40}; for (const x of document.querySelectorAll('[data-st-kind]')) x.setAttribute('aria-pressed', String(x === b)); renderLibrary(); }
     else if (dialog.dataset.move && dialog.contains(b)) {
       const m = CATALOG[dialog.dataset.move];
-      if ('stAdd' in d) { const sets = readSets(); if (sets.length < 10) drawSets(m, [...sets, {...(sets.at(-1) ?? {reps:m.target[0], kg:null})}]); }
+      if ('stCamera' in d) void openCamera();
+      else if ('stAdd' in d) { const sets = readSets(); if (sets.length < 10) drawSets(m, [...sets, {...(sets.at(-1) ?? {reps:m.target[0], kg:null})}]); }
       else if ('stDrop' in d) { const i = [...dialog.querySelectorAll('.st-set')].indexOf(b.closest('.st-set')), sets = readSets(); if (sets.length > 1) drawSets(m, sets.filter((_, k) => k !== i)); }
       else if (live?.demo && 'stPlay' in d) { live.playing = !live.playing; live.demo.play(live.playing); b.textContent = live.playing ? '暫停' : '播放'; }
       else if (live?.demo && 'stSlow' in d) { const slow = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(slow)); live.demo.speed(slow ? .45 : 1); }
@@ -157,7 +176,5 @@ export function mountStrength({getState, submit, escape:esc}) {
   $('#st-kinds').innerHTML = Object.entries(KINDS).map(([key, text]) => `<button type="button" data-st-kind="${key}" aria-pressed="${key === library.kind}">${text}</button>`).join('');
   $('#st-slot').innerHTML = `<option value="">全部部位</option>${Object.entries(SLOTS).map(([key, text]) => `<option value="${key}">${text}</option>`).join('')}`;
 
-  return {render() { if (!view()) return; renderToday(); renderRecords(); }, show(page) { if (page === 'library') void openLibrary(); },
-    // Used by the camera: fill in what it counted; the user still confirms before anything is saved.
-    fill(sets) { const m = CATALOG[dialog.dataset.move]; if (!m || !dialog.querySelector('.st-sets')) return; const old = readSets(); drawSets(m, sets.map((reps, i) => ({reps, kg:old[Math.min(i, old.length - 1)]?.kg ?? null}))); dialog.dataset.camera = '1'; }};
+  return {render() { if (!view()) return; renderToday(); renderRecords(); }, show(page) { if (page === 'library') void openLibrary(); }};
 }
