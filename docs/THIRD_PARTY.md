@@ -18,3 +18,10 @@ AIAC 借用或改寫的第三方內容。新增借用時，在借用的檔案頂
 ## 字體
 
 - Archivo（`public/assets/fonts/archivo-latin.woff2`）：SIL Open Font License 1.1，授權見同目錄 `Archivo-OFL.txt`。
+
+## MakeHuman／MPFB 人體模型
+
+- 用途：肌力示範的人體網格與骨架（`public/body/`）。
+- 來源：[MPFB 2.0.18](https://extensions.blender.org/add-ons/mpfb/)，模型資產採 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。只使用輸出的模型，未包含 MPFB 的 GPL 程式碼。
+- 肌肉分布、纖維紋理、發力部位圖與動作皆為 AIAC 自製，製作方式見 `scripts/body/README.md`。
+- 未使用 MoveKit 的影片、圖片或模型。
