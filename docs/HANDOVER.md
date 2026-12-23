@@ -7,7 +7,7 @@
 | 項目 | 狀態 |
 |---|---|
 | `main` | `e8bcd51`（PR #14），`node --test` 149 項通過，試用版可建置 |
-| 雲端試用版 | https://aiac-teal.vercel.app （Vercel 專案 `aiac`，CKM 團隊；先登入 Vercel，再用 `aiac`＋試用密碼） |
+| 雲端試用版 | https://aiac-teal.vercel.app （Vercel 專案 `aiac`，CKM 團隊；首頁可公開開啟；讀寫資料要用 `aiac`＋試用密碼登入） |
 | 公開示範版 | https://kelvin820.github.io/AIAC/ （GitHub Pages，示範資料、不連外） |
 | 舊版 MVP 預覽 | https://aiac-git-claude-mvp-snapshot-ckm13.vercel.app （分支 `claude/mvp-snapshot`，只供參考） |
 | AI 教練（雲端） | NVIDIA `nvidia/nemotron-3.5-super-vl-120b-a12b`，關閉思考，約 10 秒回覆 |
@@ -81,7 +81,7 @@ node --env-file-if-exists=.env server.mjs
 | FIT 儲存 | 私有 Blob `aiac-fit-private`（`BLOB_READ_WRITE_TOKEN`；可在後台改為 Sensitive 類型） |
 | 使用者自填 | `AIAC_PREVIEW_PASSWORD`、`INTERVALS_API_KEY`、`AIAC_LLM_API_KEY` |
 | 已設定 | `INTERVALS_ATHLETE_ID=0`、`CRON_SECRET`、`AIAC_LLM_BASE_URL`、`AIAC_LLM_MODEL`、`AIAC_LLM_DISABLE_THINKING=1` |
-| 保護 | 團隊預設 Vercel Authentication（所有 `.vercel.app` 網址先登入 Vercel），再加 AIAC 試用密碼 |
+| 保護 | 正式網址首頁可公開開啟（不含個人資料），資料 API 由 AIAC 試用密碼保護，未登入回 401（2026-12-23 實測）。預覽部署的 `.vercel.app` 網址仍需先登入 Vercel |
 
 改環境變數後要**重新部署**才生效。細節見 [`CLOUD_PREVIEW.md`](CLOUD_PREVIEW.md)。
 

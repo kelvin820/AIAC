@@ -33,6 +33,13 @@ AIAC 借用或改寫的第三方內容。新增借用時，在借用的檔案頂
 - 修改：只保留部分欄位，名稱轉為繁體中文並調整用語，14 個缺少中文的名稱由 AIAC 補譯。以 `scripts/import-exercises.mjs` 產生。
 - 影片、海報與教學文字不在授權範圍，未使用。精選清單的要領與常見錯誤由 AIAC 撰寫。
 
+## MediaPipe（姿勢辨識）
+
+- 用途：鏡頭跟練時在瀏覽器內辨識關節位置。只在使用者開啟鏡頭時下載，檔案由 AIAC 自行提供，不連到 Google。
+- 程式：npm 套件 [`@mediapipe/tasks-vision`](https://www.npmjs.com/package/@mediapipe/tasks-vision) `0.10.21`，Apache License 2.0。**固定此版本，不要直接升級**：1.5.0 會把使用統計送到 Google，與 AIAC 的隱私承諾衝突。
+- 模型：`public/models/pose_landmarker_lite.task`（Pose Landmarker lite，float16），Apache License 2.0，未修改。SHA-256 `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`。
+- 授權全文：https://www.apache.org/licenses/LICENSE-2.0
+
 ## OpenCC（opencc-js）
 
 - 用途：只在匯入資料時把簡體轉為繁體，不隨 App 發布。授權見 npm 套件 `opencc-js` 1.4.2。
