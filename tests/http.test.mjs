@@ -1,14 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {once} from 'node:events';
 import {Encoder,Profile} from '@garmin/fitsdk';
+import {startServer} from './local-server.mjs';
 test('HTTP coaching loop, accept/reject, stale proposal, and restart persistence',async()=>{
- const dir=await mkdtemp(join(process.cwd(),'data-test-http-'));const port=33147;let child;
- async function start(){child=spawn(process.execPath,['server.mjs'],{cwd:process.cwd(),env:{...process.env,DATA_DIR:dir,PORT:String(port),LLM_MODE:'mock'},stdio:['ignore','pipe','pipe']});await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('server exited before ready');})]);}
- async function stop(){const ended=once(child,'exit');child.kill();await ended;child=null;}
+ const dir=await mkdtemp(join(process.cwd(),'data-test-http-'));let port,server;
+ async function start(){server=await startServer(dir);port=server.port;}
+ async function stop(){await server.stop();server=null;}
  async function call(path,body){const r=await fetch(`http://127.0.0.1:${port}/api/`+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const data=await r.json();return {status:r.status,data};}
  try{
   await start();assert.equal((await fetch(`http://127.0.0.1:${port}/`)).status,200);
@@ -55,5 +54,5 @@ test('HTTP coaching loop, accept/reject, stale proposal, and restart persistence
   const nextWeek=(await call('plan-week',{date:nextDate})).data;
   assert.notEqual(nextWeek.plan[0].id,originalWeek.plan[0].id);
   assert.deepEqual(nextWeek.currentWeek,originalWeek);
- }finally{if(child)await stop();await rm(dir,{recursive:true,force:true});}
+ }finally{if(server)await stop();await rm(dir,{recursive:true,force:true});}
 });

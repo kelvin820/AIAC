@@ -58,7 +58,7 @@
 | `public/strength-motion.js`、`strength-demo.js`、`strength-body.js`、`public/body/` | 自製 3D 示範：動作姿勢、場景、人體（人體以 `scripts/body/` 產生） |
 | `public/thumbs/` | 示範縮圖；動作外觀改變時要重新產生 |
 | `public/pose-core.js`、`public/pose-ui.js`、`public/models/` | 鏡頭跟練：計次與提示（純函式）、畫面、姿勢模型 |
-| `tests/` | `node:test` 測試，以本地替身模擬 HTTP／LLM／MCP／Strava |
+| `tests/` | `node:test` 測試，以本地替身模擬 HTTP／LLM／MCP／Strava；需要啟動 `server.mjs` 時用 `tests/local-server.mjs`，不要寫死埠 |
 | `docs/` | 產品規格、路線圖、進度、交接紀錄 |
 
 ## 5. 指令
