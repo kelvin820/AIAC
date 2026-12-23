@@ -53,6 +53,7 @@
 | `public/` | 前端 `index.html`、`app.js`、`route-map.js`（Leaflet）、`style.css` |
 | `public/strength-catalog.js`、`public/exercises.json` | 精選動作（要領、替代、器材）與 MoveKit 動作資料（`scripts/import-exercises.mjs` 產生，不要手改） |
 | `public/strength-ui.js` | 今日、動作庫、肌力紀錄與動作視窗 |
+| `public/workout-core.js` | 帶練的組數、休息與撐體計時（純函式） |
 | `public/strength-motion.js`、`strength-demo.js`、`strength-body.js`、`public/body/` | 自製 3D 示範：動作姿勢、場景、人體（人體以 `scripts/body/` 產生） |
 | `public/thumbs/` | 示範縮圖；動作外觀改變時要重新產生 |
 | `public/pose-core.js`、`public/pose-ui.js`、`public/models/` | 鏡頭跟練：計次與提示（純函式）、畫面、姿勢模型 |
