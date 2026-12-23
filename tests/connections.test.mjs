@@ -16,6 +16,9 @@ test('BYOK is explicit, keys are redacted, and daily limit blocks further reques
  async function call(path,body){const res=await fetch('http://127.0.0.1:33149/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return {status:res.status,data:await res.json()};}
  try{await once(child.stdout,'data');let s=(await call('state')).data;assert.equal(s.mode,'mock');await call('coach',{kind:'morning',message:'hello'});assert.equal(calls,0);
   const config={mode:'byok',baseUrl:`http://127.0.0.1:${provider.address().port}/v1`,model:'test',apiKey:'user-secret',dailyLimit:1,maxOutputTokens:256,consent:true};s=(await call('connections',config)).data;assert.equal(s.connections.llm.hasKey,true);assert.ok(!JSON.stringify(s).includes('user-secret'));assert.ok(!(await readFile(join(dir,'state.json'),'utf8')).includes('user-secret'));assert.equal(calls,0);
-  assert.equal((await call('coach',{kind:'chat',message:'今天如何練'})).status,200);assert.equal(calls,1);assert.equal(received.max_tokens,256);assert.equal((await call('coach',{kind:'chat',message:'再問一次'})).status,400);assert.equal(calls,1);
+  assert.equal(s.connections.llm.disableThinking,false);
+  s=(await call('connections',{...config,apiKey:'',disableThinking:true})).data;assert.equal(s.connections.llm.disableThinking,true);assert.equal(s.connections.llm.hasKey,true);assert.equal(calls,0);
+  assert.equal((await call('coach',{kind:'chat',message:'今天如何練'})).status,200);assert.equal(calls,1);assert.equal(received.max_tokens,256);assert.deepEqual(received.chat_template_kwargs,{enable_thinking:false});assert.equal((await call('coach',{kind:'chat',message:'再問一次'})).status,400);assert.equal(calls,1);
+  s=(await call('connections',{...s.connections.llm,mode:'mock',clearKey:true})).data;assert.equal(s.connections.llm.hasKey,false);assert.equal(s.connections.llm.disableThinking,true);
  }finally{const ended=once(child,'exit');child.kill();await ended;await new Promise(r=>provider.close(r));await rm(dir,{recursive:true,force:true});}
 });

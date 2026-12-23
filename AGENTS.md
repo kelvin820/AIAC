@@ -93,9 +93,11 @@ node scripts/preview-demo.mjs     # 預覽 http://127.0.0.1:3141/AIAC/
 
 - 教練不可捏造生理數據、天氣或路線；不強行補課；提案須使用者確認才套用；已有實際結果的課程不可被提案改寫。
 - 開頁、編輯、匯入、同步、完成度計算都**不呼叫 LLM**。只有使用者明確點擊的動作才呼叫，並受每日上限約束。不可加入背景分析、自動重試或環境 Key 回退。
-- Key／OAuth token 只存在 `data/vault.enc`，不回傳前端、不寫入 `state.json`、localStorage 或日誌。
+- 本機版：使用者在畫面填的 Key／OAuth token 只存在 `data/vault.enc`；資料來源的設定（intervals.icu、Garmin、Strava App）放 `.env`。本機版不從環境變數讀 LLM Key。
+- 雲端單人試用版（Vercel）：憑證只放 Vercel 環境變數，包含 LLM Key（`AIAC_LLM_API_KEY`），不寫入 Neon 資料庫；畫面不提供填寫 Key。
+- 兩個版本的憑證都不回傳前端、不寫入 `state.json`、localStorage 或日誌。
 - FIT 原始位元組與逐秒紀錄不送 LLM。
-- 線上試用版不收 Key、不呼叫付費模型、不啟用 Strava／MCP。
+- 公開示範版（GitHub Pages）不收 Key、不呼叫付費模型、不啟用 Strava／MCP。
 
 ## 9. 絕對不可提交
 

@@ -103,7 +103,7 @@ export function createApplication({origin, allowedOrigins = [origin], store, vau
      if(!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>100||!Number.isInteger(maxOutputTokens)||maxOutputTokens<128||maxOutputTokens>4096)throw Error('每日次數 1–100；單次輸出 128–4096 tokens');
      const baseUrl=validateEndpoint(b.baseUrl,{local:true});if(mode==='byok'&&(!b.model?.trim()||!b.consent))throw Error('請填模型名稱並確認資料傳送與費用');
      const secret=vault.get();if(b.clearKey)delete secret.llmKey;else if(b.apiKey?.trim())secret.llmKey=b.apiKey.trim();if(mode==='byok'&&!secret.llmKey)throw Error('請貼上自己的 API Key');
-     await vault.save(secret);s.connections.llm={mode,baseUrl,model:String(b.model||'').slice(0,200),dailyLimit,maxOutputTokens};
+     await vault.save(secret);s.connections.llm={mode,baseUrl,model:String(b.model||'').slice(0,200),dailyLimit,maxOutputTokens,disableThinking:b.disableThinking===true};
     }else if(req.url==='/api/mcp-settings'){
      const endpoint=validateEndpoint(b.url,{local:true});const secrets=vault.get();if(endpoint!==s.connections.mcp.url){for(const k of ['mcpBearer','mcpTokens','mcpClient','mcpVerifier'])delete secrets[k];mcp.clear();}
      if(b.clearBearer)delete secrets.mcpBearer;else if(b.bearer?.trim())secrets.mcpBearer=b.bearer.trim();await vault.save(secrets);s.connections.mcp={url:endpoint,status:'disconnected'};
