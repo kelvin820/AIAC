@@ -18,3 +18,28 @@ AIAC 借用或改寫的第三方內容。新增借用時，在借用的檔案頂
 ## 字體
 
 - Archivo（`public/assets/fonts/archivo-latin.woff2`）：SIL Open Font License 1.1，授權見同目錄 `Archivo-OFL.txt`。
+
+## MakeHuman／MPFB 人體模型
+
+- 用途：肌力示範的人體網格與骨架（`public/body/`）。
+- 來源：[MPFB 2.0.18](https://extensions.blender.org/add-ons/mpfb/)，模型資產採 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。只使用輸出的模型，未包含 MPFB 的 GPL 程式碼。
+- 肌肉分布、纖維紋理、發力部位圖與動作皆為 AIAC 自製，製作方式見 `scripts/body/README.md`。
+- 未使用 MoveKit 的影片、圖片或模型。
+
+## MoveKit Exercise Database
+
+- 用途：動作名稱、肌群、器材與難度（`public/exercises.json`，711 個動作）。
+- Exercise data by MoveKit (https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 來源：[movekit-dev/exercise-database](https://github.com/movekit-dev/exercise-database) `v1.0.20261222`。
+- 修改：只保留部分欄位，名稱轉為繁體中文並調整用語，14 個缺少中文的名稱由 AIAC 補譯。以 `scripts/import-exercises.mjs` 產生。
+- 影片、海報與教學文字不在授權範圍，未使用。精選清單的要領與常見錯誤由 AIAC 撰寫。
+
+## MediaPipe（姿勢辨識）
+
+- 用途：鏡頭跟練時在瀏覽器內辨識關節位置。只在使用者開啟鏡頭時下載，檔案由 AIAC 自行提供，不連到 Google。
+- 程式：npm 套件 [`@mediapipe/tasks-vision`](https://www.npmjs.com/package/@mediapipe/tasks-vision) `0.10.21`，Apache License 2.0。**固定此版本，不要直接升級**：1.5.0 會把使用統計送到 Google，與 AIAC 的隱私承諾衝突。
+- 模型：`public/models/pose_landmarker_lite.task`（Pose Landmarker lite，float16），Apache License 2.0，未修改。SHA-256 `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`。
+- 授權全文：https://www.apache.org/licenses/LICENSE-2.0
+
+## OpenCC（opencc-js）
+
+- 用途：只在匯入資料時把簡體轉為繁體，不隨 App 發布。授權見 npm 套件 `opencc-js` 1.4.2。

@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {initialState,openStore} from '../src/store.mjs';
 import {mockCoach,coach,budget,validatePlan,guardRecordedPlan} from '../src/coach.mjs';
+import {strengthAction,strengthView} from '../src/strength-coach.mjs';
+import {todayIn} from '../src/plan-weeks.mjs';
 
 test('an unlinked workout is visible to mock coaching and protects its date from proposals',()=>{
  const state=initialState();
@@ -68,4 +70,29 @@ test('thinking can be switched off for reasoning models (NVIDIA NIM chat_templat
   } finally { globalThis.fetch = real; }
   assert.deepEqual(bodies[0].chat_template_kwargs, {enable_thinking:false});
   assert.equal('chat_template_kwargs' in bodies[1], false);
+});
+test('the coach gets today\'s strength list and past sets, and is told not to change them', async () => {
+ const s=initialState(),today=todayIn(s.context.timezone);
+ strengthAction(s,{action:'equipment',equipment:['dumbbell','chair']},today);
+ const [first,second]=strengthView(s,today).picks;
+ strengthAction(s,{action:'log',move:first.move,sets:[{reps:10,kg:8}],rpe:7,camera:true},today);
+ strengthAction(s,{action:'swap',move:second.move,reason:'pain'},today);
+ const original=globalThis.fetch;let request;
+ globalThis.fetch=async(url,opts)=>{request=JSON.parse(opts.body);return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({text:'好',why:'',uncertainties:[],planB:'',proposedPlan:null})}}]})};};
+ try{await coach(s,'為什麼是這 4 個動作？','chat',{LLM_MODE:'live',LLM_API_KEY:'test',LLM_BASE_URL:'https://example.com/v1',LLM_MODEL:'m'});}finally{globalThis.fetch=original;}
+ const sent=JSON.parse(request.messages[1].content);
+ assert.equal(sent.strength.today.moves.length,4);
+ assert.ok(sent.strength.today.moves.every(m=>m.name&&Array.isArray(m.reasons)));
+ assert.equal(sent.strength.stoppedForPain.length,1);
+ assert.match(request.messages[0].content,/不能更改、增減或替換清單/);
+ assert.doesNotMatch(request.messages[1].content,/landmark|camera/i);
+ const before=structuredClone(s.strength),mock=mockCoach(s,'今天為什麼選這 4 個動作？','chat');
+ assert.match(mock.text,new RegExp(sent.strength.today.moves[2].name));assert.equal(mock.proposedPlan,null);
+ assert.deepEqual(s.strength,before);
+});
+test('without strength equipment set, the coach request stays as before', async () => {
+ const s=initialState(),original=globalThis.fetch;let request;
+ globalThis.fetch=async(url,opts)=>{request=JSON.parse(opts.body);return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({text:'好',why:'',uncertainties:[],planB:'',proposedPlan:null})}}]})};};
+ try{await coach(s,'test','chat',{LLM_MODE:'live',LLM_API_KEY:'test',LLM_BASE_URL:'https://example.com/v1',LLM_MODEL:'m'});}finally{globalThis.fetch=original;}
+ assert.equal(JSON.parse(request.messages[1].content).strength,null);assert.doesNotMatch(request.messages[0].content,/stoppedForPain/);
 });

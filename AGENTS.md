@@ -37,6 +37,7 @@
 | 路徑 | 內容 |
 |---|---|
 | `server.mjs` | HTTP 路由、API、靜態檔、背景同步排程 |
+| `src/strength-coach.mjs` | 每日 4 動作：挑選、恢復調整、進步建議、紀錄與回饋（ALGORITHMS S1–S5） |
 | `src/coach.mjs` | 教練 DNA、Budget、課表驗證、Mock Coaching、LLM 呼叫 |
 | `src/activities.mjs`、`src/activity-core.mjs` | 活動正規化、去重、完成度、摘要（前後端／試用版共用） |
 | `src/fit-core.mjs` | FIT 解析（`@garmin/fitsdk`，含 CRC） |
@@ -50,6 +51,11 @@
 | `src/backup.mjs` | 備份匯出／匯入 |
 | `src/demo-service.mjs`、`scripts/` | GitHub Pages 瀏覽器試用版（localStorage、僅 Mock） |
 | `public/` | 前端 `index.html`、`app.js`、`route-map.js`（Leaflet）、`style.css` |
+| `public/strength-catalog.js`、`public/exercises.json` | 精選動作（要領、替代、器材）與 MoveKit 動作資料（`scripts/import-exercises.mjs` 產生，不要手改） |
+| `public/strength-ui.js` | 今日、動作庫、肌力紀錄與動作視窗 |
+| `public/strength-motion.js`、`strength-demo.js`、`strength-body.js`、`public/body/` | 自製 3D 示範：動作姿勢、場景、人體（人體以 `scripts/body/` 產生） |
+| `public/thumbs/` | 示範縮圖；動作外觀改變時要重新產生 |
+| `public/pose-core.js`、`public/pose-ui.js`、`public/models/` | 鏡頭跟練：計次與提示（純函式）、畫面、姿勢模型 |
 | `tests/` | `node:test` 測試，以本地替身模擬 HTTP／LLM／MCP／Strava |
 | `docs/` | 產品規格、路線圖、進度、交接紀錄 |
 
@@ -96,6 +102,7 @@ node scripts/preview-demo.mjs     # 預覽 http://127.0.0.1:3141/AIAC/
 - 本機版：使用者在畫面填的 Key／OAuth token 只存在 `data/vault.enc`；資料來源的設定（intervals.icu、Garmin、Strava App）放 `.env`。本機版不從環境變數讀 LLM Key。
 - 雲端單人試用版（Vercel）：憑證只放 Vercel 環境變數，包含 LLM Key（`AIAC_LLM_API_KEY`），不寫入 Neon 資料庫；畫面不提供填寫 Key。
 - 兩個版本的憑證都不回傳前端、不寫入 `state.json`、localStorage 或日誌。
+- **鏡頭**：影像與骨架只在瀏覽器記憶體內即時處理，不上傳、不錄影、不儲存、不送 LLM、不寫入日誌。關閉視窗、切換分頁或按「關閉鏡頭」時必須立即釋放相機。只有使用者確認後，次數才寫入紀錄。辨識套件與模型一律自行提供，不得改用會回傳統計的版本。看不清楚時不判斷，不給姿勢分數，不判斷傷害。
 - FIT 原始位元組與逐秒紀錄不送 LLM。
 - 公開示範版（GitHub Pages）不收 Key、不呼叫付費模型、不啟用 Strava／MCP。
 

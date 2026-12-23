@@ -63,21 +63,24 @@ const addDays = (date, n) => {
   return d.toISOString().slice(0, 10);
 };
 
-// Gather the inputs from the stored state.
-export function budgetFromState(state, today = state.context.date) {
+// Form going into today plus yesterday's and the usual daily load. Shared by R18 and the strength coach (S3).
+export function loadInputs(state, today) {
   const athlete = state.athlete ?? defaultAthlete();
-  const days = [...Object.values(state.planHistory ?? {}).flat(), ...(state.plan ?? [])];
-  const planDay = days.find(d => d.id === today) ?? null;
   const activities = state.kettlebell ? loadActivities(state) : state.activities ?? [];
   const series = performanceSeries(activities, athlete, today, state.intervalsFitness);
   const todayRow = series.at(-1)?.date === today ? series.at(-1) : null;
-  // Form going into today: yesterday's values, not today's (today's training has not happened yet).
+  // Yesterday's values, not today's (today's training has not happened yet).
   const yesterday = addDays(today, -1);
   const yRow = series.find(r => r.date === yesterday);
-  const tsb = yRow ? yRow.tsb : todayRow ? todayRow.formBefore : null;
   const loads = dailyLoads(activities, athlete);
   let sum = 0;
   for (let i = 1; i <= 28; i++) sum += loads.get(addDays(today, -i)) ?? 0;
-  return todayBudget({planDay, readiness:readiness(state.wellness ?? [], today), tsb,
-    yesterdayLoad:loads.get(yesterday) ?? 0, avgDailyLoad:sum / 28});
+  return {tsb:yRow ? yRow.tsb : todayRow ? todayRow.formBefore : null, yesterdayLoad:loads.get(yesterday) ?? 0, avgDailyLoad:sum / 28};
+}
+
+// Gather the inputs from the stored state.
+export function budgetFromState(state, today = state.context.date) {
+  const days = [...Object.values(state.planHistory ?? {}).flat(), ...(state.plan ?? [])];
+  const planDay = days.find(d => d.id === today) ?? null;
+  return todayBudget({planDay, readiness:readiness(state.wellness ?? [], today), ...loadInputs(state, today)});
 }

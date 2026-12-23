@@ -5,6 +5,8 @@ import {activePlanStatus} from './training-plan.mjs';
 import {buildStructure} from './workout-structure.mjs';
 import {readiness} from './wellness.mjs';
 import {prescriptionView,prescriptionForCoach} from './prescription.mjs';
+import {strengthForCoach} from './strength-coach.mjs';
+import {todayIn} from './plan-weeks.mjs';
 
 export const DNA='先理解，再指導。長期進步、合理挑戰、尊重動機與自主權。不可捏造生理數據、天氣或路線。不以單一指標決定休息。不強行補課。暫時感受不是永久偏好。';
 export function budget(state,plan=state.plan){
@@ -50,6 +52,8 @@ export function mockCoach(state,message,kind){
  if(kind==='workout'&&state.analysisActivity){const a=state.analysisActivity;return {text:`已記錄這次 ${a.name}，實際 ${(a.durationSeconds/60).toFixed(1)} 分鐘${a.distanceMeters===null?'':`、${(a.distanceMeters/1000).toFixed(2)} 公里`}。${a.kettlebellSessionId?'已對應一堂壺鈴課；動作與完整輪數以 AIAC 計時紀錄為準。':a.planId?'已對應 '+a.planId+' 的課表。':'尚未對應預計課表，請先確認。'}時間完成度與訓練目的分開比較；不能由平均值斷言恢復或生理效果。`,why:'Mock 模式只提供已解析的事實與操作示範。',uncertainties:[...a.quality,'尚未接上真實 LLM 分析'],planB:'確認活動對應與主觀感受後，再評估下一次課程。',proposedPlan:null};}
  const c=state.context; const today=state.plan.find(d=>d.id===c.date);const hasActual=hasRecordedActivity(state,c.date);let proposedPlan=null;
  if(state.kettlebell?.plans[c.date]&&!/胸痛|暈厥|昏倒|呼吸困難/.test(message+' '+c.feeling))return {text:'今天已安排全身壺鈴間歇。可以從今日課表開啟動作指導與計時；若想改回原課，請在開始前移除壺鈴課。',why:'壺鈴與跑步使用各自的完成度。',uncertainties:[],planB:'時間或狀態不允許時，可調少輪數，或延後訓練。',proposedPlan:null};
+ const strength=kind==='chat'&&/動作|肌力|深蹲|啞鈴|組數|伏地挺身|徒手/.test(message)?strengthForCoach(state,todayIn(c.timezone)):null;
+ if(strength&&!/胸痛|暈厥|昏倒|呼吸困難/.test(message+' '+c.feeling))return {text:`今天是${strength.today.mode}，${strength.today.amount}。\n${strength.today.moves.map(m=>`${m.name}：${m.reasons.join('；')||'依類型輪替'}`).join('\n')}`,why:strength.today.reasons.join('；'),uncertainties:strength.today.missing,planB:'想換動作時，在動作卡按「換一個」。',proposedPlan:null};
  const available=Math.floor(Number(c.minutes));
  const adjustment=kind==='morning'&&c.trainingIntent==='adjust';
  const request=adjustment?`${message} ${c.motivation??''}`:message;
@@ -110,13 +114,15 @@ export async function coach(state,message,kind,env=process.env){
  } : null;
  const allowedState={...state,activities:allowed};
  const kettlebellDays=state.plan.filter(day=>state.kettlebell?.plans[day.id]).map(day=>day.id);
- const input=JSON.stringify({profile:state.profile,goals:goalsForCoach(state),trainingPlan:activePlanStatus(state,state.context.date),readiness:(({status,label,signals})=>({status,label,signals:signals.map(({label,value,state,text})=>({label,value,state,text}))}))(readiness(state.wellness??[],state.context.date)),todayPrescription:prescriptionForCoach(prescriptionView(state,state.context.date)),todayWorkout:state.kettlebell?.plans?.[state.context.date]?null:buildStructure(state.plan.find(day=>day.id===state.context.date),state.athlete),context:state.context,plan:state.plan,kettlebellDays,budget:budget(allowedState),weeklyActuals:weeklyActuals(allowedState),analysisActivity,activities:allowed.slice(-10).map(summary),memories:state.memories.slice(-20),history:state.messages.slice(-12).map(m=>({role:m.role,text:m.text.slice(0,1200)})),message,kind});
+ const strength=strengthForCoach(state,todayIn(state.context.timezone));
+ const input=JSON.stringify({profile:state.profile,goals:goalsForCoach(state),trainingPlan:activePlanStatus(state,state.context.date),readiness:(({status,label,signals})=>({status,label,signals:signals.map(({label,value,state,text})=>({label,value,state,text}))}))(readiness(state.wellness??[],state.context.date)),strength,todayPrescription:prescriptionForCoach(prescriptionView(state,state.context.date)),todayWorkout:state.kettlebell?.plans?.[state.context.date]?null:buildStructure(state.plan.find(day=>day.id===state.context.date),state.athlete),context:state.context,plan:state.plan,kettlebellDays,budget:budget(allowedState),weeklyActuals:weeklyActuals(allowedState),analysisActivity,activities:allowed.slice(-10).map(summary),memories:state.memories.slice(-20),history:state.messages.slice(-12).map(m=>({role:m.role,text:m.text.slice(0,1200)})),message,kind});
  if(input.length>32000)throw Error('本次情境過長（超過 32000 字元），請縮減個人設定或記憶再分析');
  const workoutGuidance = kind === 'workout'
   ? ' 若有分圈，引用圈號及實測數值。圈數多於所提供的明細時，明細只包含首尾樣本。分圈不等於間歇工作段，缺值不可當作零。'
   : '';
  const progressGuidance=' weeklyActuals 是所選週的裝置與手動活動實績。已對應分鐘用於原課表完成度，未對應分鐘是當日實績，請先確認其目的及對應。保留已有活動的日期和原課表。kettlebellDays 是已有壺鈴課的日期，這些天的原課表只供查閱，不可改動，也不要把壺鈴算作跑步。linkedToKettlebell 表示同一堂壺鈴課的裝置資料；其時間不另計入 budget，也不能由裝置數值推算輪數。缺少活動紀錄時，先確認是否完成。';
- const response=await fetch(env.LLM_BASE_URL.replace(/\/$/,'')+'/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.LLM_API_KEY}`},body:JSON.stringify({model:env.LLM_MODEL,max_tokens:Number(env.LLM_MAX_OUTPUT_TOKENS)||800,response_format:{type:'json_object'},...(env.LLM_DISABLE_THINKING==='1'?{chat_template_kwargs:{enable_thinking:false}}:{}),messages:[{role:'system',content:system + progressGuidance + workoutGuidance},{role:'user',content:input}]})});
+ const strengthGuidance=strength?' strength 是 AIAC 規則選出的今日肌力動作、理由、近期紀錄與停用動作，也是這個產品的主軸。你只能解釋與回答，不能更改、增減或替換清單、組數或重量；使用者想換動作時，請他按動作卡的「換一個」。沒有紀錄就說沒有，不要推測次數、重量或姿勢。stoppedForPain 的動作不可建議恢復；疼痛持續請他就醫。proposedPlan 只用於耐力課表，談肌力時填 null。':'';
+ const response=await fetch(env.LLM_BASE_URL.replace(/\/$/,'')+'/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.LLM_API_KEY}`},body:JSON.stringify({model:env.LLM_MODEL,max_tokens:Number(env.LLM_MAX_OUTPUT_TOKENS)||800,response_format:{type:'json_object'},...(env.LLM_DISABLE_THINKING==='1'?{chat_template_kwargs:{enable_thinking:false}}:{}),messages:[{role:'system',content:system + progressGuidance + strengthGuidance + workoutGuidance},{role:'user',content:input}]})});
  if(!response.ok)throw Error(`LLM 服務回應 ${response.status}，請檢查供應商設定`);
  const data=await response.json();let result;try{result=parseModelJson(data.choices[0].message.content);}catch{throw Error('LLM 未回傳有效結構化建議');}
  if(typeof result.text!=='string'||typeof result.why!=='string'||typeof result.planB!=='string'||!Array.isArray(result.uncertainties)||!result.uncertainties.every(x=>typeof x==='string'))throw Error('LLM 建議缺少必要欄位');
