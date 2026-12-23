@@ -71,6 +71,11 @@ function makeProps(names, kit, scene) {
     'seat-flat'() { bench(-.04, .42); const pad = put(slab('pad', .46, .10, .10, .045), 0, .665, .21); pad.updateMatrix(); for (const x of [-.25, .25]) place(rod('frame'), [x, .02, .24], [x, .67, .21], .018); },
     'flat-bench'() { bench(-.40, 1.20); },
     'push-bench'() { put(slab('pad', .72, .10, .32, .035), 0, .42, .06); for (const x of [-.28, .28]) place(rod('frame'), [x, .02, .06], [x, .38, .06], .03); for (const x of [-.28, .28]) place(rod('frame'), [x, .02, -.10], [x, .02, .22], .022); },
+    'hand-stool'() {
+      const g = new T.Group(), top = slab('wood', .30, .05, .32, .016); scene.add(g); g.add(top); top.position.set(0, .435, .06);
+      for (const x of [-.12, .12]) for (const z of [-.07, .19]) { const leg = rod('frame'); g.add(leg); place(leg, [x * 1.12, 0, z], [x, .42, z], .014); }
+      updates.push((k, side) => { g.position.x = k.wrists[side ? 0 : 1][0]; });
+    },
     'row-bench'() { bench(.02, .60, .27, .31); const plate = put(slab('frame', .44, .34, .03, .012), 0, .43, .775, .42); plate.updateMatrix(); },
     'leg-press'() {
       put(slab('pad', .36, .70, .08, .035), 0, .68, -.285, -.66); put(slab('pad', .34, .08, .34, .035), 0, .295, .03, -.08);
@@ -80,6 +85,7 @@ function makeProps(names, kit, scene) {
       updates.push(k => { const c = v3(k.ankles[0]).add(v3(k.ankles[1])).multiplyScalar(.5); plate.position.set(0, c.y + .115, c.z + .062); plate.rotation.x = 1.08 - Math.PI / 2; });
     },
     dumbbells() { const items = each(() => dumbbell()); updates.push((k, side, hands) => items.forEach((d, i) => { d.position.copy(hands[i].center); turn(d, hands[i].handle); })); },
+    'dumbbell-one'() { const item = dumbbell(); updates.push((k, side, hands) => { const h = hands[side ? 1 : 0]; item.position.copy(h.center); turn(item, h.handle); }); },
     'dumbbells-across'() { makers.dumbbells(); },
     'goblet-dumbbell'() { const item = dumbbell(.066, .075, .068); updates.push((k, side, hands) => { const c = hands[0].center.clone().add(hands[1].center).multiplyScalar(.5); item.position.set(0, c.y - .085, c.z - .005); item.rotation.set(k.pitch * .4 * Math.PI / 180, 0, 0); }); },
     'goblet-kettlebell'() { const item = kettlebell(); updates.push((k, side, hands) => { const c = hands[0].center.clone().add(hands[1].center).multiplyScalar(.5); item.position.set(0, c.y + .02, c.z + .03); item.rotation.set(k.pitch * .4 * Math.PI / 180, 0, 0); }); },

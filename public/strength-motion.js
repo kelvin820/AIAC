@@ -55,7 +55,7 @@ export function skeleton(pose) {
   });
   const legs = pair((s, i) => {
     if (pose.knees?.[i]) return fixedLimb(hips[i], pose.knees[i], pose.feet[i], front);
-    return solveLimb(hips[i], pose.feet[i], thigh, shin, pose.kneePole ?? [s * .16, 0, 1]);
+    return solveLimb(hips[i], pose.feet[i], thigh, shin, (Array.isArray(pose.kneePole?.[0]) ? pose.kneePole[i] : pose.kneePole) ?? [s * .16, 0, 1]);
   });
   const nod = pose.nod ?? 0;
   return {
@@ -102,6 +102,12 @@ function reverseLunge(u, side) {
   return {hip, pitch, nod:-6, grip:'hip', feet, footPitch, kneePole:[0, -.1, 1], hands:pair(s => add(hip, [s * .20, .06, .06])), elbowPole:pair(s => [s, 0, -.4])};
 }
 
+const lungeGoblet = (u, side) => { const p = reverseLunge(u, side); return {...p, grip:'cup', hands:atChest(p.hip, p.pitch, .075, .185, .075), elbowPole:pair(s => [s * .35, -1, -.1])}; };
+function sumoSquat(u) {
+  const pitch = mix(3, 16, u), hip = [0, mix(STAND - .06, .56, u), mix(0, -.13, u)], a = rad(mix(9, 14, u));
+  return {hip, pitch, nod:-pitch * .5, toeOut:34, grip:'cup', feet:feetApart(.33), kneePole:pair(s => [s * .75, 0, .8]), hands:pair(s => add([s * .055, shoulderAt(hip, pitch, s)[1], shoulderAt(hip, pitch, s)[2]], [0, -.49 * Math.cos(a), .49 * Math.sin(a)]))};
+}
+
 function hinge(depth, hands) {
   return u => {
     const pitch = mix(2, depth.pitch, u);
@@ -122,6 +128,13 @@ function bridge(u) {
   const hip = [0, rise, -.58 + run];
   const pitch = -Math.atan2(run, down - rise) * 180 / Math.PI;
   return {hip, pitch, nod:-90 - pitch, grip:'down', feet:feetApart(.12, .33), kneePole:[0, 1, .2], hands:pair(s => [s * .32, .045, -.12]), elbowPole:pair(s => [s, .1, 0])};
+}
+
+// One foot pushes, the other leg stays long and in line with the working thigh.
+function bridgeOne(u, side = 1) {
+  const p = bridge(u), free = side ? 0 : 1, a = rad(mix(28, 40, u)), feet = [...p.feet], footPitch = [0, 0];
+  feet[free] = add(p.hip, [(free ? 1 : -1) * BODY.hip, (thigh + shin - .01) * Math.sin(a), (thigh + shin - .01) * Math.cos(a)]); footPitch[free] = -60;
+  return {...p, feet, footPitch};
 }
 
 // Straight body from its pivot (toes or knees) to the shoulders, lowering between fixed hands.
@@ -158,7 +171,7 @@ function overheadPress({seated = false, one = false}) {
     const active = side ? 1 : 0;
     const hands = pair((s, i) => one && i !== active ? [s * .22, hip[1] + .05, .05] : [s * (mix(.27, .20, u) + .07 * Math.sin(Math.PI * u)), y + mix(.05, REACH - .01, u), mix(.08, .02, u)]);
     const elbowPole = pair((s, i) => one && i !== active ? [s, 0, -.5] : [s * .6, -1, .15]);
-    return {hip, pitch:0, grip:one ? pair((s, i) => i === active ? 'over' : 'hip') : 'over', hands, elbowPole, ...(seated ? seatedLegs : {feet:feetApart(.13)})};
+    return {hip, pitch:0, grip:one ? pair((s, i) => i === active ? one === 'neutral' ? 'grip' : 'over' : 'hip') : 'over', hands, elbowPole, ...(seated ? seatedLegs : {feet:feetApart(.13)})};
   };
 }
 
@@ -181,6 +194,18 @@ function bentRow(one) {
     const hands = pair((s, i) => one && i !== active ? [s * .15, .56, .13] : low[i].map((v, k) => mix(v, ribs(s)[k], u)));
     return {hip, pitch, nod:-18, grip:one ? pair((s, i) => i === active ? 'grip' : 'chest') : 'grip', feet:feetApart(.14), hands, elbowPole:PULL_POLE(pitch)};
   };
+}
+
+// One hand on a chair or bench, flat back.
+function supportedRow(u, side = 1) {
+  const pitch = 73, hip = [0, .83, -.43], active = side ? 1 : 0, low = hang(hip, pitch, 0, .02);
+  const top = add(add(hip, trunkDir(pitch), .20), frontDir(pitch), .02);
+  return {hip, pitch, nod:-10, grip:pair((s, i) => i === active ? 'grip' : 'floor'), feet:feetApart(.15, -.30), elbowPole:PULL_POLE(pitch),
+    hands:pair((s, i) => i === active ? low[i].map((v, k) => mix(v, [s * .23, top[1], top[2]][k], u)) : [s * BODY.shoulder, .49, .03])};
+}
+function reverseFly(u) {
+  const pitch = 62, hip = [0, .84, -.24], a = rad(mix(6, 78, u));
+  return {hip, pitch, nod:-16, grip:'side', feet:feetApart(.13), hands:pair(s => add(shoulderAt(hip, pitch, s), [s * REACH * .965 * Math.sin(a), -REACH * .965 * Math.cos(a), .03])), elbowPole:PULL_POLE(pitch)};
 }
 
 function seatedRow({seat, footZ, footY}) {
@@ -281,6 +306,7 @@ export const clips = {
   'bodyweight-squat':clip(squat('free')), 'bodyweight-box-squat':clip(squat('chair'), {props:['chair']}),
   'dumbbell-goblet-squat':clip(squat('hold'), {props:['goblet-dumbbell']}), 'kettlebell-goblet-squat':clip(squat('hold'), {props:['goblet-kettlebell']}),
   'bodyweight-reverse-lunge':clip(reverseLunge, {alternate:true, seconds:5}), 'machine-leg-press':clip(legPress, {props:['leg-press'], view:68}),
+  'dumbbell-goblet-reverse-lunge':clip(lungeGoblet, {props:['goblet-dumbbell'], alternate:true, seconds:5}), 'dumbbell-sumo-squat':clip(sumoSquat, {props:['goblet-dumbbell'], view:28}), 'single-leg-glute-bridge':clip(bridgeOne, {floor:true, view:74, alternate:true}),
   'glute-bridge':clip(bridge, {floor:true, view:74}), 'good-mornings':clip(hinge({pitch:68, y:.865, z:-.22}, armsCrossed), {view:66}),
   'dumbbell-deadlift':clip(hinge(DEEP, armsHang), {props:['dumbbells'], view:62}), 'kettlebell-romanian-deadlift':clip(hinge(RDL, (h, p, u) => ({grip:'over', hands:armsHang(h, p, u).hands.map((v, i) => [(i ? 1 : -1) * .055, v[1] + .05 * (1 - u), Math.max(v[2], .155)])})), {props:['kettlebell'], view:62}),
   'band-romanian-deadlift':clip(hinge(RDL, armsHang), {props:['band-feet'], view:62}),
@@ -290,6 +316,7 @@ export const clips = {
   'standing-dumbbell-overhead-press':clip(overheadPress({}), {props:['dumbbells-across'], view:24}), 'dumbbell-seated-overhead-press':clip(overheadPress({seated:true}), {props:['dumbbells-across', 'seat'], view:28}),
   'band-overhead-press':clip(overheadPress({}), {props:['band-feet'], view:24}), 'single-arm-kettlebell-military-press-to-side':clip(overheadPress({one:true}), {props:['kettlebell-one'], view:24, alternate:true}),
   'selectorized-overhead-press-machine':clip(overheadPress({seated:true}), {props:['seat', 'shoulder-machine'], view:34}), 'dumbbell-lateral-raise':clip(lateralRaise, {props:['dumbbells'], view:18}),
+  'dumbbell-single-arm-neutral-overhead-press':clip(overheadPress({one:'neutral'}), {props:['dumbbell-one'], view:24, alternate:true}), 'dumbbell-single-arm-row':clip(supportedRow, {props:['dumbbell-one', 'hand-stool'], view:48, alternate:true}), 'dumbbell-rear-delt-fly':clip(reverseFly, {props:['dumbbells'], view:42}),
   'dumbbell-row-bilateral':clip(bentRow(false), {props:['dumbbells'], view:64}), 'kettlebell-single-arm-row':clip(bentRow(true), {props:['kettlebell-one'], view:64, alternate:true}),
   'band-row':clip(seatedRow({seat:.11, footZ:.80, footY:.12}), {floor:true, props:['band-soles'], view:68}), 'machine-seated-cable-row':clip(seatedRow({seat:.42, footZ:.70, footY:.40}), {props:['row-bench', 'low-cable'], view:66}),
   'prone-y-t-raises':clip(yRaise, {floor:true, view:58}), 'dumbbell-curl':clip(curl, {props:['dumbbells-across'], view:48}),

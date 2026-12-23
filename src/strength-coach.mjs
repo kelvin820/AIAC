@@ -55,18 +55,19 @@ function rank(slot, ctx) {
   const list = lowLoad.length ? lowLoad : pool, past = logs.filter(l => l.date < date && CATALOG[l.move].slot === slot).at(-1);
   const worked = new Set(logs.filter(l => l.date === yesterday).flatMap(l => CATALOG[l.move].work));
   return list.map((id, i) => {
-    const m = CATALOG[id], recent = count(logs, l => l.move === id && l.date < date && l.date >= addDays(date, -14)), notes = [];
+    const m = CATALOG[id], same = logs.filter(l => l.date < date && CATALOG[l.move].slot === slot && CATALOG[l.move].type === m.type).reverse(), at = same.findIndex(l => l.move !== id), run = at < 0 ? same.length : at, notes = [];
     let score = 0;
     if (past && CATALOG[past.move].type !== m.type) { score += 3; notes.push(`上次練${TYPES[CATALOG[past.move].type]}，今天換${TYPES[m.type]}`); }
-    if (m.need.some(item => !['chair', 'bench'].includes(item))) { score += 2; notes.push(`用得到你的${EQUIPMENT[m.need.find(item => !['chair', 'bench'].includes(item))].label.replace(/（.*/, '')}`); }
-    if (recent >= 1 && recent <= 2) { score += 1.5; notes.push(`近 14 天做過 ${recent} 次，再練一次更熟`); } else if (recent >= 3) score -= 1;
+    // Bodyweight and dumbbell moves come first; other kit only wins when it adds something, such as a vertical pull.
+    const kit = m.need.filter(item => !['chair', 'bench'].includes(item)); if (kit.every(item => item === 'dumbbell')) { score += 2; notes.push(kit.length ? '啞鈴動作優先' : '徒手就能做'); }
+    if (run >= 1 && run <= 2) { score += 1.5; notes.push(`已連續練 ${run} 次，再練一次更熟`); } else if (run >= 3) score -= 1;
     const tired = m.work.filter(x => worked.has(x)); score -= 2 * tired.length;
     if (logs.some(l => l.date === yesterday && l.move === id)) score -= 4;
     if (tooHard.has(id)) score -= 3;
-    if (!recent) notes.push(logs.some(l => l.move === id) ? '一陣子沒練了' : '第一次做，先學動作');
+    if (!run) notes.push(logs.some(l => l.move === id) ? '一陣子沒練了' : '第一次做，先學動作');
     if (worked.size && !tired.length) notes.push('避開昨天練過的部位');
-    return {id, score, notes, tie:(i + dayNumber(date)) % list.length};
-  }).sort((a, b) => b.score - a.score || a.tie - b.tie);
+    return {id, score, notes, last:logs.filter(l => l.move === id && l.date < date).at(-1)?.date ?? '', tie:(i + dayNumber(date)) % list.length};
+  }).sort((a, b) => b.score - a.score || a.last.localeCompare(b.last) || a.tie - b.tie);
 }
 
 function context(state, date) {

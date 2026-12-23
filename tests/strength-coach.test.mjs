@@ -35,13 +35,19 @@ test('every equipment combination fills the four slots with moves it can do', ()
   }
 });
 
-test('the four example moves can all come up, and a day never changes on reload', () => {
-  const seen = new Set();
-  for (let i = 0; i < 60; i++) {
-    const date = back(-i), s = setup([...new Set([...PRESETS.gym.equipment, 'dumbbell'])]), first = strengthView(s, date);
-    assert.deepEqual(ids(strengthView(s, date)), ids(first)); ids(first).forEach(id => seen.add(id));
+test('training every other day in a gym brings up the four example moves, mostly with bodyweight and dumbbells', () => {
+  const s = setup([...PRESETS.gym.equipment]), seen = new Set(); let simple = 0, total = 0;
+  for (let i = 0; i < 120; i += 2) {
+    const date = back(-i), first = strengthView(s, date);
+    assert.deepEqual(ids(strengthView(s, date)), ids(first), 'same list on reload');
+    for (const id of ids(first)) { seen.add(id); total++; if (CATALOG[id].need.every(item => ['dumbbell', 'chair', 'bench'].includes(item))) simple++; strengthAction(s, {action:'log', move:id, sets:[{reps:10}], rpe:7}, date, `${date}T08:00:00.000Z`); }
   }
+  assert.ok(simple / total >= .75, `${simple}/${total}`);
   for (const id of ['dumbbell-goblet-squat', 'dumbbell-seated-overhead-press', 'lat-pulldown', 'supermans']) assert.ok(seen.has(id), id);
+});
+
+test('without history, bodyweight and dumbbell moves come before other equipment', () => {
+  for (let i = 0; i < 30; i++) for (const id of ids(strengthView(setup([...PRESETS.gym.equipment]), back(-i)))) assert.ok(CATALOG[id].need.every(item => ['dumbbell', 'chair', 'bench'].includes(item)), id);
 });
 
 test('lower-body and push types alternate, and yesterday\'s move is avoided', () => {

@@ -5,7 +5,7 @@ export const EQUIPMENT = {
   cable:{label:'滑輪機'}, machine:{label:'固定式機械（腿推、推胸、肩推）'},
 };
 export const PRESETS = {
-  bodyweight:{label:'徒手', equipment:['chair']}, home:{label:'家用器材', equipment:['dumbbell', 'band', 'chair']},
+  bodyweight:{label:'徒手', equipment:['chair']}, dumbbell:{label:'徒手＋啞鈴', equipment:['dumbbell', 'chair']}, home:{label:'加上彈力帶', equipment:['dumbbell', 'band', 'chair']},
   gym:{label:'健身房', equipment:['dumbbell', 'kettlebell', 'band', 'chair', 'bench', 'cable', 'machine']},
 };
 export const SLOTS = {lower:'下肢', push:'推', pull:'拉', core:'核心與背側', mobility:'活動度', extra:'輔助'};
@@ -22,9 +22,12 @@ export const CATALOG = {
   'dumbbell-goblet-squat':move('高腳杯深蹲', 'lower', 'squat', ['dumbbell'], ['雙手把啞鈴直立抱在胸前，手肘靠近身體', '往下坐，胸口保持朝前', '踩穩全腳掌站起'], ['啞鈴離開身體，上身被往前拉', '腳跟離地'], {weight:true, easier:'bodyweight-squat'}),
   'kettlebell-goblet-squat':move('壺鈴高腳杯深蹲', 'lower', 'squat', ['kettlebell'], ['雙手握住把手兩側，壺鈴貼近胸口', '往下坐，手肘在膝蓋內側', '踩穩全腳掌站起'], ['壺鈴離開身體', '膝蓋往內夾'], {weight:true, easier:'bodyweight-squat'}),
   'bodyweight-reverse-lunge':move('後跨弓箭步', 'lower', 'squat', [], ['一腳往後跨，前腳踩穩', '身體垂直往下，後膝靠近地面', '前腳推地回到站姿，左右交替'], ['步幅太小，前腳跟離地', '身體左右晃動；可先扶牆'], {unit:'side', target:[6, 10], easier:'bodyweight-box-squat'}),
+  'dumbbell-goblet-reverse-lunge':move('高腳杯後跨弓箭步', 'lower', 'squat', ['dumbbell'], ['雙手把啞鈴抱在胸前', '一腳往後跨，身體垂直往下', '前腳推地站回，左右交替'], ['上身被啞鈴往前拉', '前腳跟離地'], {weight:true, unit:'side', target:[6, 10], easier:'bodyweight-reverse-lunge'}),
+  'dumbbell-sumo-squat':move('啞鈴相撲深蹲', 'lower', 'squat', ['dumbbell'], ['雙腳站得比肩寬，腳尖朝外', '雙手握住一個啞鈴，垂在身體前', '膝蓋跟著腳尖方向往下坐，再踩地站起'], ['膝蓋往內夾', '用彎腰代替蹲'], {weight:true, easier:'bodyweight-squat'}),
   'machine-leg-press':move('機械腿推', 'lower', 'squat', ['machine'], ['背與臀部貼緊椅墊，雙腳與肩同寬', '慢慢屈膝到可控制的深度', '推出後膝蓋保留一點彎曲'], ['臀部離開椅墊', '膝蓋用力鎖死'], {weight:true, easier:'bodyweight-box-squat'}),
   // Lower: hinge
   'glute-bridge':move('臀橋', 'lower', 'hinge', [], ['仰躺屈膝，雙腳踩在膝蓋下方附近', '臀部用力抬起，肩到膝成一直線', '停一下，再慢慢放下'], ['用腰往上頂，過度拱背', '重心跑到腳尖'], {light:true, harder:'good-mornings'}),
+  'single-leg-glute-bridge':move('單腿臀橋', 'lower', 'hinge', [], ['仰躺，一腳踩地，另一腳伸直', '踩地的那側臀部用力抬起', '骨盆保持水平，慢慢放下，做完換腳'], ['骨盆往一側掉', '用腰往上頂'], {unit:'side', target:[6, 10], easier:'glute-bridge'}),
   'good-mornings':move('徒手髖鉸鏈', 'lower', 'hinge', [], ['雙手交叉在胸前，膝蓋微彎', '臀部往後推，上身自然前傾，背打直', '感覺大腿後側繃緊後，臀部往前站直'], ['變成深蹲，膝蓋彎太多', '彎腰駝背'], {light:true, easier:'glute-bridge', harder:'dumbbell-deadlift'}),
   'dumbbell-deadlift':move('啞鈴硬舉', 'lower', 'hinge', ['dumbbell'], ['啞鈴貼近大腿，肩膀往後收', '臀部往後推，啞鈴沿著腿往下', '踩地站直，臀部收緊'], ['啞鈴離身體太遠', '彎腰駝背'], {weight:true, easier:'good-mornings'}),
   'kettlebell-romanian-deadlift':move('壺鈴羅馬尼亞硬舉', 'lower', 'hinge', ['kettlebell'], ['雙手握壺鈴站直，膝蓋微彎', '臀部往後推，壺鈴貼近腿部往下', '大腿後側繃緊就站回來'], ['一直往下找地板而駝背', '膝蓋越彎越多'], {weight:true, easier:'good-mornings'}),
@@ -39,11 +42,14 @@ export const CATALOG = {
   // Push: vertical
   'dumbbell-seated-overhead-press':move('坐姿啞鈴肩推', 'push', 'vertical', ['dumbbell', 'chair'], ['坐穩，背打直，啞鈴在肩膀兩側', '往上推到手臂伸直', '慢慢放回肩膀高度'], ['腰部往後拱', '啞鈴往前跑'], {weight:true, easier:'floor-press', harder:'standing-dumbbell-overhead-press'}),
   'standing-dumbbell-overhead-press':move('站姿啞鈴肩推', 'push', 'vertical', ['dumbbell'], ['雙腳與髖同寬，腹部與臀部收緊', '啞鈴從肩膀往上推', '慢慢放回肩膀高度'], ['身體往後仰', '用膝蓋彈起借力'], {weight:true, easier:'floor-press'}),
+  'dumbbell-single-arm-neutral-overhead-press':move('單臂啞鈴肩推', 'push', 'vertical', ['dumbbell'], ['啞鈴在肩膀旁，掌心朝向頭部', '腹部收緊，往上推到手臂伸直', '慢慢放回肩膀，做完換手'], ['身體往另一側倒', '腰部往後拱'], {weight:true, unit:'side', target:[6, 10], easier:'incline-push-up'}),
   'band-overhead-press':move('彈力帶肩推', 'push', 'vertical', ['band'], ['雙腳踩住彈力帶，雙手握到肩膀高度', '往上推到手臂伸直', '慢慢回到肩膀，控制彈力帶'], ['腰部往後拱', '腳沒踩穩彈力帶'], {easier:'incline-push-up'}),
   'single-arm-kettlebell-military-press-to-side':move('單手壺鈴肩推', 'push', 'vertical', ['kettlebell'], ['壺鈴靠在前臂外側，手腕打直', '腹部收緊，往上推到手臂伸直', '慢慢放回肩膀，做完換手'], ['身體往另一側倒', '手腕往後折'], {weight:true, unit:'side', target:[6, 10], easier:'incline-push-up'}),
   'selectorized-overhead-press-machine':move('機械肩推', 'push', 'vertical', ['machine'], ['調整座椅，把手在肩膀高度', '背貼椅墊往上推', '慢慢回到起點'], ['聳肩', '腰部離開椅墊'], {weight:true, easier:'incline-push-up'}),
   // Pull: horizontal
   'dumbbell-row-bilateral':move('俯身啞鈴划船', 'pull', 'horizontal', ['dumbbell'], ['臀部往後推，上身前傾，背打直', '手肘往後拉，啞鈴靠近下肋', '慢慢放下，上身保持不動'], ['用身體上下甩動借力', '駝背'], {weight:true, easier:'prone-y-t-raises'}),
+  'dumbbell-single-arm-row':move('單臂啞鈴划船', 'pull', 'horizontal', ['dumbbell', 'chair'], ['一手撐在穩固的椅子上，背打直', '另一手把啞鈴拉向腰側', '慢慢放下到手臂伸直，做完換手'], ['身體跟著扭轉', '椅子會滑動'], {weight:true, unit:'side', easier:'prone-y-t-raises'}),
+  'dumbbell-rear-delt-fly':move('俯身啞鈴反向飛鳥', 'pull', 'horizontal', ['dumbbell'], ['臀部往後推，上身前傾，背打直', '手肘微彎，手臂往兩側打開', '抬到與肩同高，慢慢放下；用輕重量'], ['用身體甩動借力', '聳肩'], {weight:true, easier:'prone-y-t-raises'}),
   'kettlebell-single-arm-row':move('單手壺鈴划船', 'pull', 'horizontal', ['kettlebell'], ['一手撐在大腿上，上身前傾', '另一手把壺鈴拉向腰側', '慢慢放下，做完換手'], ['身體跟著扭轉', '用聳肩代替拉'], {weight:true, unit:'side', target:[8, 12], easier:'prone-y-t-raises'}),
   'band-row':move('坐姿彈力帶划船', 'pull', 'horizontal', ['band'], ['坐在地上，彈力帶繞過腳掌', '背打直，把手拉向肚臍兩側', '肩胛往後夾，再慢慢放回'], ['上身前後擺動', '彈力帶沒卡穩腳掌'], {easier:'prone-y-t-raises'}),
   'machine-seated-cable-row':move('坐姿滑輪划船', 'pull', 'horizontal', ['cable'], ['膝蓋微彎坐穩，背打直', '把手拉向肚臍', '慢慢放回，肩膀不要被拉走'], ['上身大幅後仰', '聳肩'], {weight:true, easier:'prone-y-t-raises'}),
@@ -68,11 +74,11 @@ export const CATALOG = {
 };
 // Muscles as classified by MoveKit (CC BY 4.0); tests keep them equal to exercises.json.
 const WORK = {
-  'bodyweight-squat':'Glutes,Quadriceps', 'bodyweight-box-squat':'Glutes,Quadriceps', 'dumbbell-goblet-squat':'Glutes,Quadriceps', 'kettlebell-goblet-squat':'Quadriceps', 'bodyweight-reverse-lunge':'Glutes,Quadriceps', 'machine-leg-press':'Glutes,Quadriceps',
+  'bodyweight-squat':'Glutes,Quadriceps', 'bodyweight-box-squat':'Glutes,Quadriceps', 'dumbbell-goblet-squat':'Glutes,Quadriceps', 'kettlebell-goblet-squat':'Quadriceps', 'bodyweight-reverse-lunge':'Glutes,Quadriceps', 'machine-leg-press':'Glutes,Quadriceps', 'dumbbell-goblet-reverse-lunge':'Glutes,Quadriceps', 'dumbbell-sumo-squat':'Glutes,Quadriceps', 'single-leg-glute-bridge':'Glutes',
   'glute-bridge':'Glutes', 'good-mornings':'Glutes,Hamstrings', 'dumbbell-deadlift':'Hamstrings,Glutes', 'kettlebell-romanian-deadlift':'Glutes,Hamstrings', 'band-romanian-deadlift':'Glutes,Hamstrings',
   'bodyweight-knee-push-ups':'Chest', 'incline-push-up':'Chest', 'push-up':'Chest', 'floor-press':'Chest,Triceps', 'dumbbell-bench-press':'Chest', 'machine-chest-press':'Chest',
-  'dumbbell-seated-overhead-press':'Shoulders', 'standing-dumbbell-overhead-press':'Shoulders', 'band-overhead-press':'Shoulders', 'single-arm-kettlebell-military-press-to-side':'Shoulders', 'selectorized-overhead-press-machine':'Shoulders',
-  'dumbbell-row-bilateral':'Trapezius,Back', 'kettlebell-single-arm-row':'Back', 'band-row':'Back', 'machine-seated-cable-row':'Back', 'prone-y-t-raises':'Trapezius,Shoulders', 'lat-pulldown':'Back', 'band-kneeling-pulldown':'Back',
+  'dumbbell-seated-overhead-press':'Shoulders', 'standing-dumbbell-overhead-press':'Shoulders', 'band-overhead-press':'Shoulders', 'dumbbell-single-arm-neutral-overhead-press':'Shoulders', 'single-arm-kettlebell-military-press-to-side':'Shoulders', 'selectorized-overhead-press-machine':'Shoulders',
+  'dumbbell-row-bilateral':'Trapezius,Back', 'kettlebell-single-arm-row':'Back', 'dumbbell-single-arm-row':'Back', 'dumbbell-rear-delt-fly':'Shoulders', 'band-row':'Back', 'machine-seated-cable-row':'Back', 'prone-y-t-raises':'Trapezius,Shoulders', 'lat-pulldown':'Back', 'band-kneeling-pulldown':'Back',
   supermans:'Lower Back', 'bird-dog':'Core,Lower Back', 'dead-bug':'Core', 'front-plank':'Core', 'cat-camel':'Lower Back,Core', 'thread-the-needle':'Back', 'half-kneeling-hip-flexor-rock':'Quadriceps', 'arm-circles-front-back':'Shoulders', 'prone-press-up-spinal-extension':'Lower Back',
   'dumbbell-curl':'Biceps', 'dumbbell-lateral-raise':'Shoulders',
 };
