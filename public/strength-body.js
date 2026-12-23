@@ -59,6 +59,49 @@ const texture = (source, renderer) => {
   const t = new T.Texture(source); t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
 };
 
+// Where the shorts and the short hair sit, from the rest pose. Shared by the vertex and fragment shaders.
+const REGIONS = `
+float shortsAt(vec3 p) {
+  float leg = (hipY - p.y) / (hipY - kneeY);
+  return smoothstep(.098, .095, p.y - hipY) * smoothstep(.50, .485, leg) * step(abs(p.x), .27);
+}
+float hairAt(vec3 p) {
+  vec3 q = p - headBase;
+  float line = mix(-.005, .046, smoothstep(-.070, -.025, q.z)) + .066 * smoothstep(.030, .080, q.z);
+  return smoothstep(line - .005, line + .007, q.y);
+}`;
+
+// Which texels the mesh uses, so the blur below does not darken along texture seams.
+function coverage({index, uv}, N) {
+  const out = new Uint8Array(N * N), at = i => uv[i] / 65535 * N;
+  for (let i = 0; i < index.length; i += 3) {
+    const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap(j => [at(index[i + j] * 2), at(index[i + j] * 2 + 1)]), area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (!area) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(N - 1, Math.max(ay, by, cy)); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(N - 1, Math.max(ax, bx, cx)); x++) {
+      const u = ((bx - x - .5) * (cy - y - .5) - (by - y - .5) * (cx - x - .5)) / area, v = ((cx - x - .5) * (ay - y - .5) - (cy - y - .5) * (ax - x - .5)) / area;
+      if (u >= -.2 && v >= -.2 && u + v <= 1.2) out[y * N + x] = 1;
+    }
+  }
+  return out;
+}
+
+// Two channels: r = the working muscles with soft edges, g = the same light pooled in the belly of each muscle.
+function glowTexture(data, primary, secondary) {
+  const strength = GROUPS.map(name => primary.includes(name) ? 1 : secondary.includes(name) ? .42 : 0), {width, height, data:px} = data.mask, N = 512, step = width / N;
+  const cover = data.cover ??= coverage(data, N);
+  const value = new Float32Array(N * N), inside = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let sum = 0; for (let v = 0; v < step; v++) for (let u = 0; u < step; u++) { const i = ((y * step + v) * width + x * step + u) * 4; sum += px[i + 1] / 255 * (strength[px[i]] ?? 0); }
+    const at = y * N + x; inside[at] = cover[at]; value[at] = sum / (step * step);
+  }
+  const blur = (source, radius) => { let a = source; for (let pass = 0; pass < 2; pass++) for (const [along, across] of [[1, N], [N, 1]]) { const out = new Float32Array(N * N); for (let line = 0; line < N; line++) { let sum = 0; const get = i => i < 0 || i >= N ? 0 : a[line * across + i * along]; for (let i = -radius; i <= radius; i++) sum += get(i); for (let i = 0; i < N; i++) { out[line * across + i * along] = sum / (2 * radius + 1); sum += get(i + radius + 1) - get(i - radius); } } a = out; } return a; };
+  const soft = blur(value, 2), wide = blur(value, 7), softCover = blur(inside, 2), wideCover = blur(inside, 7), out = new Uint8Array(N * N * 4);
+  // Scale the pooled light per muscle group, so narrow muscles glow as clearly as broad ones.
+  const group = new Uint8Array(N * N), peak = new Float32Array(GROUPS.length), pooled = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; group[i] = px[(y * step * width + x * step) * 4]; pooled[i] = wide[i] / Math.max(.05, wideCover[i]); if (value[i] > 0) peak[group[i]] = Math.max(peak[group[i]], pooled[i]); }
+  for (let i = 0; i < N * N; i++) { const near = Math.min(1, soft[i] / Math.max(.05, softCover[i])), full = strength[group[i]] || 0, pool = peak[group[i]] ? Math.min(1, pooled[i] / peak[group[i]]) * full : pooled[i]; out[i * 4] = near * 255; out[i * 4 + 1] = Math.sqrt(near * pool) * 255; out[i * 4 + 3] = 255; }
+  const t = new T.DataTexture(out, N, N, T.RGBAFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+
 export function createBody(data, renderer, {primary = [], secondary = []} = {}) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.BufferAttribute(data.position, 3));
@@ -68,22 +111,47 @@ export function createBody(data, renderer, {primary = [], secondary = []} = {}) 
   geometry.setAttribute('skinWeight', new T.BufferAttribute(data.weights, 4, true));
   geometry.setIndex(new T.BufferAttribute(data.index, 1));
 
-  // One soft channel: 1 where a working muscle is, less for helpers.
-  const strength = GROUPS.map(name => primary.includes(name) ? 1 : secondary.includes(name) ? .34 : 0), {width, height, data:px} = data.mask;
-  const glow = new Uint8Array(width * height * 4);
-  for (let i = 0; i < px.length; i += 4) glow[i] = glow[i + 1] = glow[i + 2] = px[i + 1] * (strength[px[i]] ?? 0), glow[i + 3] = 255;
-  const active = new T.DataTexture(glow, width, height, T.RGBAFormat); active.magFilter = T.LinearFilter; active.minFilter = T.LinearMipmapLinearFilter; active.generateMipmaps = true; active.needsUpdate = true;
-  const normalMap = texture(data.normal, renderer), shadeMap = texture(data.shade, renderer);
-  const material = new T.MeshPhysicalMaterial({color:0xffffff, roughness:.50, normalMap, normalScale:new T.Vector2(1.1, 1.1), map:shadeMap, sheen:.35, sheenRoughness:.6, sheenColor:new T.Color(0xaab6ba)});
+  const glowMap = glowTexture(data, primary, secondary), normalMap = texture(data.normal, renderer), shadeMap = texture(data.shade, renderer);
+  const landmarks = Object.fromEntries(data.head.bones.map(b => [b.name, b])), uniforms = {glowMap:{value:glowMap}, effort:{value:.5}, hipY:{value:landmarks.thigh_l.head[1]}, kneeY:{value:landmarks.calf_l.head[1]}, headBase:{value:v3(landmarks.head.head)}};
+  const material = new T.MeshPhysicalMaterial({color:0xffffff, roughness:.46, normalMap, normalScale:new T.Vector2(1.5, 1.5), map:shadeMap, clearcoat:.22, clearcoatRoughness:.42});
   material.onBeforeCompile = shader => {
-    shader.uniforms.activeMap = {value:active};
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D activeMap;')
-      .replace('#include <map_fragment>', `float shade = smoothstep(.22, .64, texture2D(map, vMapUv).r);
-        float work = smoothstep(.02, .95, texture2D(activeMap, vMapUv).r);
-        vec3 rest = mix(vec3(.105, .12, .13), vec3(.43, .465, .48), shade);
-        vec3 lit = mix(vec3(.30, .012, .012), vec3(.86, .085, .055), shade);
-        diffuseColor.rgb = mix(rest, lit, work);`);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+        varying vec3 vRest; uniform float hipY, kneeY; uniform vec3 headBase;\n${REGIONS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vRest = position; transformed += objectNormal * (shortsAt(position) * .0055 + hairAt(position) * .006);`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+        uniform sampler2D glowMap; uniform float effort, hipY, kneeY; uniform vec3 headBase; varying vec3 vRest; float cloth, hair, groove; vec2 heat;\n${REGIONS}`)
+      .replace('#include <map_fragment>', `float detail = texture2D(map, vMapUv).r; groove = smoothstep(.24, .60, detail); heat = texture2D(glowMap, vMapUv).rg;
+        cloth = shortsAt(vRest); hair = hairAt(vRest);
+        vec3 skin = (1. - .70 * heat.g) * mix(vec3(.012, .021, .023), vec3(.088, .128, .130), groove);
+        float weave = .85 + .15 * sin(vRest.y * 1500.) * sin((vRest.x + vRest.z) * 1500.);
+        float band = smoothstep(.074, .077, vRest.y - hipY);
+        vec3 fabric = mix(vec3(.020, .026, .027) * weave, vec3(.030, .42, .25), band);
+        diffuseColor.rgb = mix(mix(skin, fabric, cloth), vec3(.012, .013, .014) * (.7 + .6 * fract(sin(dot(floor(vRest * 900.), vec3(12.9, 78.2, 37.7))) * 43758.5)), hair);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .88, max(cloth, hair));')
+      .replace('#include <normal_fragment_maps>', 'vec3 smoothNormal = normal;\n#include <normal_fragment_maps>\nnormal = normalize(mix(normal, smoothNormal, cloth * .72));')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // Light from inside the muscle: brightest in the belly, dark in the grooves, gone before the edge.
+        float facing = saturate(dot(normal, normalize(vViewPosition)));
+        float core = heat.g * heat.g * mix(.05, 1., groove) * mix(.34, 1.18, smoothstep(.44, .60, detail)), skinDeep = heat.r * .16;
+        float power = (core + skinDeep) * mix(.42, .88, effort) * mix(.55, 1., facing) * mix(1., .62, cloth);
+        totalEmissiveRadiance += mix(vec3(.55, .005, .004), vec3(1.12, .034, .014), smoothstep(.25, 1., core)) * power;
+        totalEmissiveRadiance += vec3(.05, .30, .21) * pow(1. - facing, 4.) * .55 * (1. - hair) * (1. - cloth * .6);`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nfloat matte = 1. - max(cloth, hair); material.clearcoat *= matte * (1. - .8 * heat.g); material.specularF90 *= mix(.35, 1., matte);');
   };
+  // A thin halo around the working muscles, drawn as a slightly larger shell that fades towards its rim.
+  const halo = new T.ShaderMaterial({uniforms:{glowMap:uniforms.glowMap, effort:uniforms.effort}, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+    vertexShader:`#include <common>
+      #include <skinning_pars_vertex>
+      varying vec2 vUv; varying vec3 vN, vP;
+      void main() { vUv = uv; vec3 transformed = position + normal * .020, objectNormal = normal;
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <skinning_vertex>
+        vN = normalMatrix * objectNormal; vec4 mv = modelViewMatrix * vec4(transformed, 1.); vP = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader:`uniform sampler2D glowMap; uniform float effort; varying vec2 vUv; varying vec3 vN, vP;
+      void main() { float f = max(dot(normalize(vN), normalize(vP)), 0.), g = texture2D(glowMap, vUv).g; gl_FragColor = vec4(1., .07, .03, g * g * f * f * (1. - f * .55) * mix(.16, .34, effort)); }`});
 
   const bones = data.head.bones.map(b => { const bone = new T.Bone(); bone.name = b.name; return bone; });
   const rest = {}, parent = {}, bone = {};
@@ -93,6 +161,7 @@ export function createBody(data, renderer, {primary = [], secondary = []} = {}) 
   });
   const mesh = new T.SkinnedMesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones));
+  const aura = new T.SkinnedMesh(geometry, halo); aura.frustumCulled = false; aura.renderOrder = 2; aura.bind(mesh.skeleton, mesh.bindMatrix); mesh.add(aura);
 
   const h = name => rest[name].head, side = i => i ? 'l' : 'r';
   const basis = (dir, pole) => { const y = dir.clone().normalize(), z = flatten(pole, y).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(y, z), y, z)); };
@@ -163,7 +232,7 @@ export function createBody(data, renderer, {primary = [], secondary = []} = {}) 
     mesh.updateMatrixWorld(true);
   }
 
-  return {mesh, pose, grip, place, dispose() { geometry.dispose(); material.dispose(); normalMap.dispose(); shadeMap.dispose(); active.dispose(); mesh.skeleton.dispose(); }};
+  return {mesh, pose, grip, place, effort(value) { uniforms.effort.value = value; }, dispose() { geometry.dispose(); material.dispose(); halo.dispose(); normalMap.dispose(); shadeMap.dispose(); glowMap.dispose(); mesh.skeleton.dispose(); }};
 }
 
 // Which way the palm and fingers point. f: forearm direction, out: +1 for the figure's left hand.

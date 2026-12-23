@@ -24,7 +24,7 @@ function studio(renderer) {
 function toolkit(scene) {
   const resources = new Set(), keep = item => { resources.add(item); return item; };
   const mat = options => keep(new T.MeshStandardMaterial(options));
-  const mats = {steel:mat({color:0xc9ced0, metalness:.95, roughness:.24}), frame:mat({color:0x2b2f31, metalness:.55, roughness:.42}), rubber:mat({color:0x1d2022, roughness:.62}), pad:mat({color:0x26292b, roughness:.55}), band:mat({color:0xf08a24, roughness:.5}), iron:mat({color:0x24282a, metalness:.35, roughness:.5}), wood:mat({color:0xb58d62, roughness:.6})};
+  const mats = {steel:mat({color:0xc9ced0, metalness:.95, roughness:.24}), frame:mat({color:0x59645f, metalness:.55, roughness:.42}), rubber:mat({color:0x39413f, roughness:.62}), pad:mat({color:0x36403d, roughness:.55}), band:mat({color:0xf08a24, roughness:.5}), iron:mat({color:0x24282a, metalness:.35, roughness:.5}), wood:mat({color:0xb58d62, roughness:.6})};
   const mesh = (shape, name, parent = scene) => { const m = new T.Mesh(shape, mats[name]); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const cylinder = keep(new T.CylinderGeometry(1, 1, 1, 28));
   const rod = name => mesh(cylinder, name);
@@ -118,35 +118,39 @@ export function createStrengthDemo(canvas, id, {muscles = [], helpers = [], onPh
   const context = canvas.getContext('webgl2', {antialias:true, alpha:true, powerPreference:'low-power'});
   if (!context) throw Error('這個瀏覽器無法顯示 3D 示範，請看文字要領。');
   const renderer = new T.WebGLRenderer({canvas, context, antialias:true, alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, .1, 30), env = studio(renderer);
-  scene.environment = env.texture; scene.environmentIntensity = .62;
-  const key = new T.DirectionalLight(0xfffaf4, 2.5), rim = new T.DirectionalLight(0xe8f1ff, 1.5);
+  scene.environment = env.texture; scene.environmentIntensity = .50;
+  const key = new T.DirectionalLight(0xf3fbff, 2.5), rim = new T.DirectionalLight(0x7dffd0, 3.4);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 7; key.shadow.blurSamples = 16; key.shadow.bias = -.0004; key.shadow.normalBias = .012;
   Object.assign(key.shadow.camera, {left:-1.7, right:1.7, top:1.9, bottom:-1.7, near:.5, far:9}); scene.add(key, key.target, rim, rim.target);
   const kit = toolkit(scene);
-  const ground = new T.Mesh(kit.keep(new T.CircleGeometry(4, 64)), kit.keep(new T.ShadowMaterial({color:0x1a2224, opacity:.20})));
+  const ground = new T.Mesh(kit.keep(new T.CircleGeometry(4, 64)), kit.keep(new T.ShadowMaterial({color:0x000000, opacity:.55})));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  // The stage: a pool of light on the floor with a thin ring, so the figure stands somewhere on a dark page.
+  const pool = new T.Mesh(kit.keep(new T.CircleGeometry(1.7, 72)), kit.keep(new T.ShaderMaterial({transparent:true, depthWrite:false, vertexShader:'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader:'varying vec2 p; void main() { float r = length(p) / 1.7, ring = exp(-pow((r - .72) / .008, 2.)) * .30; gl_FragColor = vec4(mix(vec3(.20, .27, .26), vec3(.18, .89, .60), step(.05, ring)), pow(max(0., 1. - r), 1.6) * .75 + ring); }'})));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = -.002; scene.add(pool);
   const update = makeProps(clip.props, kit, scene);
 
   const bounds = new T.Box3();
   for (let i = 0; i <= 12; i++) for (const side of [0, 1]) { const k = skeleton(clip.pose(i / 12, side)); for (const p of [k.head, k.pelvis, ...k.wrists, ...k.ankles, ...k.knees, ...k.elbows]) bounds.expandByPoint(v3(p)); for (const w of k.wrists) if (w[1] > k.chest[1] + .3) bounds.expandByPoint(v3(w).add(new T.Vector3(0, .12, 0))); }
   bounds.expandByScalar(.14); bounds.min.y = Math.max(0, bounds.min.y - .02);
   const center = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3());
-  ground.position.set(center.x, 0, center.z); key.target.position.copy(center); rim.target.position.copy(center);
+  ground.position.set(center.x, 0, center.z); pool.position.set(center.x, -.002, center.z); pool.scale.setScalar(Math.max(.62, Math.hypot(size.x, size.z) / 2.1)); key.target.position.copy(center); rim.target.position.copy(center);
 
   let body = null, disposed = false, angle = clip.view * Math.PI / 180, elapsed = 0, running = false, previous = null, raf = 0, speed = 1, lastPhase = '';
   function render() {
     if (disposed || !body) return;
     const now = progressAt(clip, elapsed), k = skeleton(clip.pose(now.u, now.side));
-    body.pose(k); update(k, now.side, body.grip); renderer.render(scene, camera);
+    body.pose(k); body.effort(now.u); update(k, now.side, body.grip); renderer.render(scene, camera);
     if (now.phase !== lastPhase) { lastPhase = now.phase; onPhase?.(now.phase, now); }
   }
   function view(radians) {
     angle = radians;
     const half = Math.tan(camera.fov * Math.PI / 360), wide = Math.abs(Math.cos(angle)) * size.x + Math.abs(Math.sin(angle)) * size.z;
-    const distance = Math.max(size.y / 2 / half, wide / 2 / (half * camera.aspect)) * 1.05 + .45, lift = clip.floor ? .24 : .10;
+    const distance = Math.max(size.y / 2 / half, wide / 2 / (half * camera.aspect)) * 1.05 + .45, lift = !clip.floor ? .10 : muscles.some(m => /Back|Trapezius/.test(m)) ? .62 : .24; // look down on the back when it is the working part
     const from = (turn, up, far) => new T.Vector3(center.x + Math.sin(angle + turn) * far * Math.cos(up), center.y + far * Math.sin(up), center.z + Math.cos(angle + turn) * far * Math.cos(up));
     camera.position.copy(from(0, lift, distance)); camera.lookAt(center);
     key.position.copy(from(-.7, 1.12, 4)); rim.position.copy(from(2.5, .55, 4)); render();
