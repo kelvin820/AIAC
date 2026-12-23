@@ -5,6 +5,7 @@ import {defaultAthlete,validateAthlete} from './training-load.mjs';
 import {validateGoal} from './goals.mjs';
 import {validateStoredPlans} from './training-plan.mjs';
 import {validateStoredWellness} from './wellness.mjs';
+import {emptyStrength,restoreStrength} from './strength-coach.mjs';
 import {emptyKettlebell,matchesCircuitTime,restoreKettlebell} from '../public/kettlebell-core.js';
 
 export const backupLimit = 10 * 1024 * 1024;
@@ -19,7 +20,7 @@ const check = (condition, label) => {if (!condition) throw Error(`備份的${lab
 export function exportBackup(state) {
   return {
     format:'aiac-backup', version:1, exportedAt:new Date().toISOString(),
-    data:{...Object.fromEntries(fields.map(key => [key, structuredClone(state[key] ?? (key === 'planHistory' ? {} : key === 'athlete' ? defaultAthlete() : key === 'goals' || key === 'trainingPlans' || key === 'wellness' ? [] : key === 'intervalsFitness' ? {} : undefined))])),kettlebell:structuredClone(state.kettlebell??emptyKettlebell())},
+    data:{...Object.fromEntries(fields.map(key => [key, structuredClone(state[key] ?? (key === 'planHistory' ? {} : key === 'athlete' ? defaultAthlete() : key === 'goals' || key === 'trainingPlans' || key === 'wellness' ? [] : key === 'intervalsFitness' ? {} : undefined))])),kettlebell:structuredClone(state.kettlebell??emptyKettlebell()),strength:structuredClone(state.strength??emptyStrength())},
   };
 }
 
@@ -106,5 +107,5 @@ export function restoreBackup(state, backup) {
     const session=sessions.get(activity.kettlebellSessionId);
     check(id(activity.kettlebellSessionId)&&session&&activity.planId===null&&matchesCircuitTime(session,activity),'壺鈴活動對應');
   }
-  return {...rest, ...Object.fromEntries(fields.map(key => [key, key === 'athlete' ? athlete : key === 'goals' ? goals : key === 'trainingPlans' ? trainingPlans : key === 'wellness' ? wellness : key === 'intervalsFitness' ? structuredClone(intervalsFitness) : structuredClone(data[key])])),kettlebell};
+  return {...rest, ...Object.fromEntries(fields.map(key => [key, key === 'athlete' ? athlete : key === 'goals' ? goals : key === 'trainingPlans' ? trainingPlans : key === 'wellness' ? wellness : key === 'intervalsFitness' ? structuredClone(intervalsFitness) : structuredClone(data[key])])),kettlebell,strength:restoreStrength(data.strength)};
 }
