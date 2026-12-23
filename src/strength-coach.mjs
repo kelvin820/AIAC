@@ -2,11 +2,11 @@
 //
 // Rules are docs/ALGORITHMS.md S1–S5 (first version, approved 2026-12-23, AIAC's own thresholds).
 // Pure functions with no LLM and no I/O. Recovery only ever scales the session down.
-import {CATALOG, EQUIPMENT, MUSCLES, SLOTS, TYPES, UNITS, canDo, getMove, owned} from '../public/strength-catalog.js';
+import {CATALOG, EQUIPMENT, MUSCLES, PULL_KIT, SLOTS, TYPES, UNITS, canDo, getMove, owned, suits} from '../public/strength-catalog.js';
 import {WELLNESS_FIELDS, readiness} from './wellness.mjs';
 import {loadInputs} from './daily-budget.mjs';
 
-export const RULE_VERSION = 'S-v1';
+export const RULE_VERSION = 'S-v2';
 export const STRENGTH_SLOTS = ['lower', 'push', 'pull', 'core'];
 export const MAX_LOGS = 5000, MAX_FEEDBACK = 500;
 const FEEDBACK = {'no-equipment':'沒有器材或被占用', 'too-hard':'太難', pain:'會痛', other:'想換一個', choose:'自己選的'};
@@ -50,7 +50,7 @@ const count = (items, test) => items.reduce((n, item) => n + (test(item) ? 1 : 0
 
 function rank(slot, ctx) {
   const {date, logs, equipment, blocked, avoid, light, adopted, tooHard} = ctx, yesterday = addDays(date, -1);
-  const pool = Object.keys(CATALOG).filter(id => CATALOG[id].slot === slot && canDo(id, equipment) && !blocked.has(id) && !avoid.has(id) && (!CATALOG[id].advanced || adopted.has(id)));
+  const pool = Object.keys(CATALOG).filter(id => CATALOG[id].slot === slot && suits(id, equipment) && !blocked.has(id) && !avoid.has(id) && (!CATALOG[id].advanced || adopted.has(id)));
   const lowLoad = light && slot === 'lower' ? pool.filter(id => CATALOG[id].light) : [];
   const list = lowLoad.length ? lowLoad : pool, past = logs.filter(l => l.date < date && CATALOG[l.move].slot === slot).at(-1);
   const worked = new Set(logs.filter(l => l.date === yesterday).flatMap(l => CATALOG[l.move].work));
@@ -89,7 +89,7 @@ function buildPicks(state, date, plan) {
   const key = `${plan.mode}:${plan.light}`, stored = s.day?.date === date ? s.day.picks : [], same = s.day?.date === date && s.day.key === key;
   // Once something is recorded the list stays, even if recovery data arrives later; only the amount goes down.
   const started = stored.some(p => done.has(p.move));
-  const usable = id => done.has(id) || (same || started) && !ctx.blocked.has(id) && !ctx.avoid.has(id) && canDo(id, ctx.equipment);
+  const usable = id => done.has(id) || (same || started) && !ctx.blocked.has(id) && !ctx.avoid.has(id) && (started ? canDo : suits)(id, ctx.equipment);
   const slots = started ? stored.map(p => p.slot) : plan.mode === 'mobility' ? Array(4).fill('mobility') : STRENGTH_SLOTS;
   const keep = started ? stored.filter(p => usable(p.move)) : same ? stored.filter(p => usable(p.move)) : [];
   const taken = new Set(keep.map(p => p.move)), left = [...keep];
@@ -129,7 +129,7 @@ export function strengthView(state, today) {
       options:p.options.filter(id => canDo(id, s.equipment))};
   });
   const late = plan.mode === 'mobility' && picks.some(p => p.move && p.slot !== 'mobility');
-  const note = late ? '你今天已經開始訓練，所以清單不變。以目前的恢復狀況，建議做到這裡就好。' : plan.mode === 'strength' && !['dumbbell', 'kettlebell', 'band', 'cable'].some(item => have.has(item)) ? '徒手能做的「拉」動作很少，加一條彈力帶選擇會多很多。' : null;
+  const note = late ? '你今天已經開始訓練，所以清單不變。以目前的恢復狀況，建議做到這裡就好。' : plan.mode === 'strength' && !PULL_KIT.some(item => have.has(item)) ? '徒手的「拉」阻力有限，有一條彈力帶或一對啞鈴會更有效。' : null;
   const days = [...new Set(s.logs.map(l => l.date))].sort().reverse();
   return {...base, mode:plan.mode, light:plan.light, rest:plan.rest, sets:plan.sets, setsLabel:plan.setsLabel, rpe:plan.rpe, status:plan.status, statusLabel:plan.statusLabel, reasons:plan.reasons, missing:plan.missing, note, picks,
     done:count(picks, p => p.log), total:count(picks, p => p.move), week:count(days, d => d > addDays(today, -7) && d <= today), days:days.slice(0, 60)};

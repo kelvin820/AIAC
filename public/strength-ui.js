@@ -67,7 +67,7 @@ export function mountStrength({getState, submit, escape:esc}) {
       <div class="st-library-grid">${own.map(([id, m]) => `<button type="button" class="st-tile" data-st-open="${id}"><img src="${thumb(id)}" width="480" height="400" alt="" loading="lazy"><strong>${m.name}</strong><span>${SLOTS[m.slot]} · ${m.work.map(x => MUSCLES[x]).join('、')}</span></button>`).join('') || '<p class="muted">沒有符合的精選動作。</p>'}</div>
       ${library.slot ? '' : `<h2 class="st-section">完整資料庫 <span class="small">${data ? `${rest.length} 個，僅供查詢，不會自動推薦` : '載入中…'}</span></h2>
       <ul class="st-list">${rest.slice(0, library.shown).map(e => `<li><a href="${esc(e.url)}" target="_blank" rel="noreferrer">${esc(e.name)} ↗</a><span>${e.primary.map(x => MUSCLES[x] ?? esc(x)).join('、')}</span></li>`).join('')}</ul>${rest.length > library.shown ? '<button type="button" class="secondary" data-st-more>顯示更多</button>' : ''}`}
-      <p class="small st-credit">動作名稱、肌群與器材：Exercise data by <a href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>（已節錄並轉為繁體）。3D 示範與要領由 AIAC 製作。</p>`;
+      <p class="small st-credit">動作名稱、肌群與器材：Exercise data by <a href="https://movekit.com" target="_blank" rel="noreferrer">MoveKit</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>（已節錄並轉為繁體）。${Object.values(CATALOG).filter(m => m.own).map(m => m.name).join('、')}為 AIAC 自編。3D 示範與要領由 AIAC 製作。</p>`;
   }
   async function openLibrary() {
     renderLibrary(); if (data) return;
