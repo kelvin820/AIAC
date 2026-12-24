@@ -171,8 +171,12 @@ export function strengthAction(state, body, today, now = new Date().toISOString(
   // Freeze today's list, so what the user saw is what they change.
   const lock = () => { const view = strengthView(state, today); return {date:today, key:`${view.mode}:${view.light}`, picks:view.picks.filter(p => p.move).map(p => ({slot:p.slot, move:p.move, ...(s.day?.date === today && s.day.picks.find(x => x.move === p.move)?.why ? {why:s.day.picks.find(x => x.move === p.move).why} : {})}))}; };
   if (body?.action === 'log') {
-    const log = checkLog(body); s.day = lock();
-    s.logs = s.logs.filter(l => !(l.date === today && l.move === log.move)); s.logs.push({date:today, at:now, ...log});
+    // Sets recorded without a connection arrive later with their own date and time. A newer record of the same move wins.
+    const late = body.date !== undefined || body.at !== undefined, date = late ? body.date : today, at = late ? body.at : now;
+    if (late && !(isDate(date) && isTime(at) && date <= today && date >= addDays(today, -30) && Date.parse(at) <= Date.parse(now) + 300_000)) fail('離線紀錄的日期不正確。');
+    const log = checkLog(body); if (late && s.logs.some(l => l.date === date && l.move === log.move && Date.parse(l.at) >= Date.parse(at))) return;
+    if (date === today) s.day = lock();
+    s.logs = s.logs.filter(l => !(l.date === date && l.move === log.move)); s.logs.push({date, at, ...log}); if (date !== today) s.logs.sort((a, b) => a.date.localeCompare(b.date));
     if (s.logs.length > MAX_LOGS) s.logs = s.logs.slice(-MAX_LOGS); return;
   }
   if (body?.action === 'swap') {

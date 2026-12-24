@@ -180,4 +180,6 @@ Strava 官方 endpoint：`https://mcp.strava.com/mcp`，需要訂閱與 OAuth。
 
 執行 `node scripts/build-demo.mjs` 產生 dist，再執行 `node scripts/preview-demo.mjs` 於 http://127.0.0.1:3141/AIAC/ 預覽。公開部署由 GitHub Actions 建置；dist 不含 data、.env 或任何使用者憑證。Mock 與活動計算沿用共用核心。訪客各自在瀏覽器 localStorage 保存，清除瀏覽器資料會清除試用紀錄，原始 FIT 不上傳也不保存。線上 LLM Key／Strava／MCP 按鈕停用，不把本機單使用者服務直接公開。
 
+兩個網站都能加到手機主畫面，像 App 一樣全螢幕開啟（「更多 → 手機主畫面」有步驟）。第一次連線備妥檔案後，沒有網路也能看當天動作、3D 示範、帶練和記錄；鏡頭計次仍需網路。雲端版離線時的紀錄先存在手機，連上後自動上傳；換動作、改器材和其他頁面要等連線。有新版本時由你按「更新」才切換。iPhone 的主畫面版和 Safari 資料分開，試用版要用備份搬移。
+
 個人雲端試用的資料庫、登入與部署設定見 [Vercel 試用說明](docs/CLOUD_PREVIEW.md)。

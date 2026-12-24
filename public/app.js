@@ -5,6 +5,8 @@ import {mountStrength} from './strength-ui.js';
 import {circuitButton,findCircuit,findCircuitResult,mountKettlebell} from './kettlebell-ui.js';
 
 let state;let pending=false;
+// Hosted version only: today's list and unsent sets kept on this device.
+const offlineCopy=globalThis.AIAC_CLOUD?.offlineCopy;
 let previewActivityId;
 const collapsedRouteIds=new Set();
 const routeVisibility=new IntersectionObserver(entries=>{
@@ -188,6 +190,7 @@ function renderLapFacts(laps,label='FIT 分圈') {
 }
 function notice(text){$('#notice').textContent=text;const inDialog=document.querySelector('#move-dialog[open] .st-notice');if(inDialog)inDialog.textContent=text;}
 function showPage(id){
+ if(state&&!state.context&&!['today','library','records','more'].includes(id)){notice('這一頁需要網路。連上後會自動載入。');return;}
  const previous=document.querySelector('.page:not([hidden])');
  for(const page of document.querySelectorAll('.page'))page.hidden=page.id!==id;
  for(const button of document.querySelectorAll('nav [data-tab]')){
@@ -210,7 +213,16 @@ $('.section-switcher').addEventListener('click',event=>{
   panel.hidden=panel.dataset.settingsContent!==selected.dataset.settingsPanel;
  }
 });
-async function api(path,body){if(globalThis.AIAC_DEMO)return globalThis.AIAC_DEMO.request(path,body);const res=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const data=await res.json();if(!res.ok)throw Error(data.error||'無法連接伺服器');return data;}
+async function api(path,body){
+ if(globalThis.AIAC_DEMO)return globalThis.AIAC_DEMO.request(path,body);
+ const quick=offlineCopy&&(path==='state'||path==='strength')?{signal:AbortSignal.timeout(15000)}:{};let res,data;
+ try{res=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),...quick}:quick);data=await res.json();}
+ catch{throw Object.assign(Error('連不上伺服器，請確認網路後再試。'),{offline:true});}
+ if(res.status===401)offlineCopy?.forget();
+ if(!res.ok)throw Object.assign(Error(data.error||'無法連接伺服器'),{status:res.status});
+ if(data.strengthView)offlineCopy?.remember(data);
+ return data;
+}
 async function action(fn){if(pending)return;pending=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();}catch(e){notice(e.message);}finally{pending=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);globalThis.AIAC_DEMO?.decorate();document.dispatchEvent(new Event('aiac-rendered'));}}
 function formValue(id){return Object.fromEntries(new FormData($(id)));}
 function planWeekDate(direction){
@@ -219,8 +231,33 @@ function planWeekDate(direction){
  day.setUTCDate(day.getUTCDate()+Number(direction));
  return day.toISOString().slice(0,10);
 }
+async function uploadSaved(){
+ let left=0;
+ for(const log of offlineCopy.queued()){
+  try{state=await api('strength',{action:'log',...log});offlineCopy.uploaded(log);}
+  catch(error){if(error.status!==400)throw error;left++;}
+ }
+ return left;
+}
+async function sendStrength(body){
+ if(!offlineCopy||body.action!=='log')return api('strength',body);
+ try{if(offlineCopy.queued().length)await uploadSaved();return await api('strength',body);}
+ catch(error){if(!error.offline)throw error;return {...state,...offlineCopy.record(state,body),notice:'目前離線，已先存在這台裝置，連上網路後會自動上傳。'};}
+}
+async function reconnect(){
+ if(!offlineCopy||pending||state?.context&&!offlineCopy.queued().length)return;
+ await action(async()=>{
+  try{
+   if(!state?.context)state=await api('state');
+   const count=offlineCopy.queued().length,left=count?await uploadSaved():0;
+   render();notice(left?`有 ${left} 筆離線紀錄無法上傳，仍保留在這台裝置。`:count?`已上傳 ${count} 筆離線紀錄。`:'');
+  }catch(error){if(!error.offline)throw error;}
+ });
+}
+addEventListener('online',()=>void reconnect());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void reconnect();});
 const strength=mountStrength({getState:()=>state,escape:esc,submit:(body,done,after)=>action(async()=>{
- const result=await api('strength',body);state=result;after?.();render();notice(result.notice??done??'');
+ const result=await sendStrength(body);state=result;after?.();render();notice(result.notice??done??'');
 })});
 const kettlebell=mountKettlebell({getState:()=>state,today:()=>planWeekDate('today'),showPage,notify:notice,escape:esc,submit:(command,onSaved)=>action(async()=>{
  state=await api('kettlebell',command);
@@ -819,6 +856,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-route-library]
 document.addEventListener('click',e=>{const b=e.target.closest('[data-substitute]');if(!b)return;substituteMode=substituteMode===b.dataset.substitute?null:b.dataset.substitute;renderPrescription();});
 
 function render(){
+ if(!state.context){
+  $('#mode').textContent='離線';$('#today-date').textContent=new Date(state.strengthView.today+'T12:00:00Z').toLocaleDateString('zh-TW',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  strength.render();document.dispatchEvent(new Event('aiac-rendered'));return;
+ }
  $('#mode').textContent=state.mode==='live'?'AI 教練':'示範教練';fill('#profile-form',state.profile);renderCheckIn();
  const week=state.currentWeek,b=week.budget;
  renderKpis(week);renderPrescription();renderLoad();renderPerformance();renderCalendar();renderGoals();renderTrainingPlan();renderHealth();renderIntervalsThresholds();renderCalibration();
@@ -1180,7 +1221,12 @@ const clearIntervalsDetails=mountIntervalsActivityDetails($('#activities'),{
  fetchDetails:id=>api('intervals-activity-data',{id}),renderCharts:renderActivityCharts,
  renderIntervals:intervals=>intervals.length?renderLapFacts(intervals,'intervals.icu 分段'):'<p class="small">此活動沒有分段資料。</p>'
 });
-try{state=await api('state');render();}catch(e){notice('無法讀取訓練資料。'+e.message);}
+try{state=await api('state');render();if(offlineCopy?.queued().length)void reconnect();}
+catch(e){
+ state=e.offline?offlineCopy?.open()??undefined:undefined;
+ if(state){render();notice('目前離線，顯示這台裝置保存的訓練。可以照常訓練和記錄，連上網路後會自動上傳。');}
+ else notice('無法讀取訓練資料。'+e.message);
+}
 
 const stravaDetailCache=new WeakMap();
 $('#activities').addEventListener('click', event=>{

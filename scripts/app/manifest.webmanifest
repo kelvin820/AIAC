@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "AIAC · 每日四動作肌力教練",
+  "short_name": "AIAC",
+  "description": "依器材與恢復狀態，每天安排 4 個新手肌力動作。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E1312",
+  "theme_color": "#0E1312",
+  "icons": [
+    {"src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

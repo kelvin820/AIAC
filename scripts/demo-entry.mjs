@@ -1,4 +1,5 @@
 import {createDemoService} from '../src/demo-service.mjs';
+import {mountHomeScreen} from './app/home-screen.js';
 const service=createDemoService(localStorage);
 globalThis.AIAC_DEMO={...service,decorate(){
  document.body.classList.add('demo');document.querySelector('#mode').textContent='● DEMO · 不使用付費 LLM';
@@ -7,4 +8,5 @@ globalThis.AIAC_DEMO={...service,decorate(){
  const privacy=document.querySelector('#reset').closest('.card').querySelector('p');privacy.textContent='此試用資料保存在你目前瀏覽器的 localStorage，不會送往 AIAC、LLM 或其他訪客。FIT 在本機瀏覽器解析；不保存原始檔。重設只清除這個瀏覽器的試用資料。';
 }};
 const banner=document.createElement('div');banner.id='demo-banner';banner.innerHTML='朋友試用版 · 資料只留在你的瀏覽器 · Mock 不呼叫付費模型。<a href="https://github.com/kelvin820/AIAC" target="_blank" rel="noreferrer">完整本機版 / 留下回饋 ↗</a>';document.querySelector('header').after(banner);
+mountHomeScreen({localData:true});
 await import('../public/app.js');
