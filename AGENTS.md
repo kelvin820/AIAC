@@ -50,6 +50,7 @@
 | `src/mcp.mjs` | MCP 客戶端（Streamable HTTP、OAuth、唯讀工具） |
 | `src/backup.mjs` | 備份匯出／匯入 |
 | `src/demo-service.mjs`、`scripts/` | GitHub Pages 瀏覽器試用版（localStorage、僅 Mock） |
+| `scripts/app/`、`src/offline-copy.mjs` | 手機主畫面版：離線檔案（service worker）、圖示、更新提示；雲端版的離線訓練副本與待上傳紀錄。本機版不使用 |
 | `public/` | 前端 `index.html`、`app.js`、`route-map.js`（Leaflet）、`style.css` |
 | `public/strength-catalog.js`、`public/exercises.json` | 精選動作（要領、替代、器材）與 MoveKit 動作資料（`scripts/import-exercises.mjs` 產生，不要手改） |
 | `public/strength-ui.js` | 今日、動作庫、肌力紀錄與動作視窗 |
@@ -105,6 +106,7 @@ node scripts/preview-demo.mjs     # 預覽 http://127.0.0.1:3141/AIAC/
 - 雲端單人試用版（Vercel）：憑證只放 Vercel 環境變數，包含 LLM Key（`AIAC_LLM_API_KEY`），不寫入 Neon 資料庫；畫面不提供填寫 Key。
 - 兩個版本的憑證都不回傳前端、不寫入 `state.json`、localStorage 或日誌。
 - **鏡頭**：影像與骨架只在瀏覽器記憶體內即時處理，不上傳、不錄影、不儲存、不送 LLM、不寫入日誌。關閉視窗、切換分頁或按「關閉鏡頭」時必須立即釋放相機。只有使用者確認後，次數才寫入紀錄。辨識套件與模型一律自行提供，不得改用會回傳統計的版本。看不清楚時不判斷，不給姿勢分數，不判斷傷害。
+- **離線**：service worker 只保存網站檔案，不得快取 `/api/`。雲端版在手機只留肌力紀錄、當天清單與待上傳的組數，不存活動、HRV 原始數值、對話或憑證；登入失效（401）時清除副本，待上傳的紀錄保留。
 - FIT 原始位元組與逐秒紀錄不送 LLM。
 - 公開示範版（GitHub Pages）不收 Key、不呼叫付費模型、不啟用 Strava／MCP。
 
