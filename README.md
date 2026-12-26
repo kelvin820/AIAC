@@ -182,4 +182,4 @@ Strava 官方 endpoint：`https://mcp.strava.com/mcp`，需要訂閱與 OAuth。
 
 兩個網站都能加到手機主畫面，像 App 一樣全螢幕開啟（「更多 → 手機主畫面」有步驟）。第一次連線備妥檔案後，沒有網路也能看當天動作、3D 示範、帶練和記錄；鏡頭計次仍需網路。雲端版離線時的紀錄先存在手機，連上後自動上傳；換動作、改器材和其他頁面要等連線。有新版本時由你按「更新」才切換。iPhone 的主畫面版和 Safari 資料分開，試用版要用備份搬移。
 
-個人雲端試用的資料庫、登入與部署設定見 [Vercel 試用說明](docs/CLOUD_PREVIEW.md)。
+個人雲端試用的資料庫、登入與部署設定見 [Vercel 試用說明](docs/CLOUD_PREVIEW.md)。搬到 Cloudflare 的版本（`aiac.daydayinc.com`，驗收中）見 [Cloudflare 說明](docs/CLOUDFLARE.md)。

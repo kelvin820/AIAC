@@ -7,6 +7,7 @@ import {readiness} from './wellness.mjs';
 import {prescriptionView,prescriptionForCoach} from './prescription.mjs';
 import {strengthForCoach} from './strength-coach.mjs';
 import {todayIn} from './plan-weeks.mjs';
+import {directFetch} from './direct-fetch.mjs';
 
 export const DNA='先理解，再指導。長期進步、合理挑戰、尊重動機與自主權。不可捏造生理數據、天氣或路線。不以單一指標決定休息。不強行補課。暫時感受不是永久偏好。';
 export function budget(state,plan=state.plan){
@@ -122,7 +123,7 @@ export async function coach(state,message,kind,env=process.env){
   : '';
  const progressGuidance=' weeklyActuals 是所選週的裝置與手動活動實績。已對應分鐘用於原課表完成度，未對應分鐘是當日實績，請先確認其目的及對應。保留已有活動的日期和原課表。kettlebellDays 是已有壺鈴課的日期，這些天的原課表只供查閱，不可改動，也不要把壺鈴算作跑步。linkedToKettlebell 表示同一堂壺鈴課的裝置資料；其時間不另計入 budget，也不能由裝置數值推算輪數。缺少活動紀錄時，先確認是否完成。';
  const strengthGuidance=strength?' strength 是 AIAC 規則選出的今日肌力動作、理由、近期紀錄與停用動作，也是這個產品的主軸。你只能解釋與回答，不能更改、增減或替換清單、組數或重量；使用者想換動作時，請他按動作卡的「換一個」。沒有紀錄就說沒有，不要推測次數、重量或姿勢。stoppedForPain 的動作不可建議恢復；疼痛持續請他就醫。proposedPlan 只用於耐力課表，談肌力時填 null。':'';
- const response=await fetch(env.LLM_BASE_URL.replace(/\/$/,'')+'/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.LLM_API_KEY}`},body:JSON.stringify({model:env.LLM_MODEL,max_tokens:Number(env.LLM_MAX_OUTPUT_TOKENS)||800,response_format:{type:'json_object'},...(env.LLM_DISABLE_THINKING==='1'?{chat_template_kwargs:{enable_thinking:false}}:{}),messages:[{role:'system',content:system + progressGuidance + strengthGuidance + workoutGuidance},{role:'user',content:input}]})});
+ const response=await directFetch(env.LLM_BASE_URL.replace(/\/$/,'')+'/chat/completions',{method:'POST',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.LLM_API_KEY}`},body:JSON.stringify({model:env.LLM_MODEL,max_tokens:Number(env.LLM_MAX_OUTPUT_TOKENS)||800,response_format:{type:'json_object'},...(env.LLM_DISABLE_THINKING==='1'?{chat_template_kwargs:{enable_thinking:false}}:{}),messages:[{role:'system',content:system + progressGuidance + strengthGuidance + workoutGuidance},{role:'user',content:input}]})});
  if(!response.ok)throw Error(`LLM 服務回應 ${response.status}，請檢查供應商設定`);
  const data=await response.json();let result;try{result=parseModelJson(data.choices[0].message.content);}catch{throw Error('LLM 未回傳有效結構化建議');}
  if(typeof result.text!=='string'||typeof result.why!=='string'||typeof result.planB!=='string'||!Array.isArray(result.uncertainties)||!result.uncertainties.every(x=>typeof x==='string'))throw Error('LLM 建議缺少必要欄位');

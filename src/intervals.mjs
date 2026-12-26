@@ -9,6 +9,7 @@
 // (for example i12345) is required for API-key access.
 import {normalizeActivity, importActivities} from './activity-core.mjs';
 import {validateWellness} from './wellness.mjs';
+import {directFetch} from './direct-fetch.mjs';
 
 const BASE = 'https://intervals.icu/api/v1';
 export const FIRST_SYNC_DAYS = 90;
@@ -21,7 +22,7 @@ export function createIntervals({apiKey, athleteId, fetchImpl = globalThis.fetch
     const url = new URL(BASE + path);
     for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, v);
     const auth = Buffer.from(`API_KEY:${apiKey.trim()}`).toString('base64');
-    const response = await fetchImpl(url, {headers:{Authorization:`Basic ${auth}`, Accept:'application/json'}, redirect:'error', signal:AbortSignal.timeout(20000)});
+    const response = await directFetch(url, {headers:{Authorization:`Basic ${auth}`, Accept:'application/json'}, signal:AbortSignal.timeout(20000)}, fetchImpl);
     if (response.status === 401 || response.status === 403) {
       const error = Error('intervals.icu 拒絕了這組 API Key 或運動員 ID，請到 intervals.icu 設定頁確認後更新 .env。');
       error.code = 'INTERVALS_REJECTED';

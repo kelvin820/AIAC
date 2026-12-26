@@ -1,0 +1,27 @@
+{
+  // Cloudflare 版：aiac.daydayinc.com。步驟見 docs/CLOUDFLARE.md。金鑰用 `wrangler secret put`，不要寫在這裡。
+  "name": "aiac",
+  "main": "worker/aiac.mjs",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  // 只有 /api/* 和兩個首頁會執行程式（首頁要把 http 轉成 https），其他都是靜態檔。
+  "assets": { "directory": "./dist-cloudflare", "binding": "ASSETS", "run_worker_first": ["/api/*", "/", "/demo/"] },
+  "routes": [{ "pattern": "aiac.daydayinc.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // 這些不是金鑰。沒有對應的金鑰時，同步停用、教練使用示範模式。
+  "vars": {
+    "AIAC_ORIGIN": "https://aiac.daydayinc.com",
+    "INTERVALS_ATHLETE_ID": "0",
+    "AIAC_LLM_BASE_URL": "https://integrate.api.nvidia.com/v1",
+    "AIAC_LLM_MODEL": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "AIAC_LLM_DISABLE_THINKING": "1"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "aiac", "database_id": "449da509-ae04-44a6-ad76-24ff5044ca9b", "migrations_dir": "worker/migrations" }],
+  // FIT 原始檔。帳號開通 R2 並建立 aiac-fit 之後才打開這行，否則部署會失敗。
+  // "r2_buckets": [{ "binding": "FIT", "bucket_name": "aiac-fit" }],
+  // 每天 21:00 UTC（台北 05:00）同步 intervals.icu。沒有設定金鑰時不做事。
+  "triggers": { "crons": ["0 21 * * *"] },
+  // 只留程式自己寫的錯誤，不記錄每次請求。
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

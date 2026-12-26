@@ -2,6 +2,8 @@
 // Guidance rules are docs/ALGORITHMS.md R11 (wind) and R14 (air quality), approved 2026-11-15.
 // Heat and humidity are shown but do not change pace yet (R12 pending). Never invents values.
 
+import {directFetch} from './direct-fetch.mjs';
+
 export const DEFAULT_SETTINGS = {departure:'05:30', place:'台北士林', latitude:25.0930, longitude:121.5250};
 const HOURLY = 'temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,precipitation_probability,precipitation,weather_code';
 
@@ -29,7 +31,7 @@ export function createOpenMeteo({fetchImpl = globalThis.fetch} = {}) {
   async function get(host, path, params) {
     const url = new URL(`https://${host}${path}`);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-    const res = await fetchImpl(url, {headers:{Accept:'application/json'}, redirect:'error', signal:AbortSignal.timeout(15000)});
+    const res = await directFetch(url, {headers:{Accept:'application/json'}, signal:AbortSignal.timeout(15000)}, fetchImpl);
     if (res.status === 429) throw Error('Open-Meteo 今天的免費查詢額度已用完，明天再試。');
     if (!res.ok) throw Error(`天氣服務回應 ${res.status}，稍後再試。`);
     return res.json();

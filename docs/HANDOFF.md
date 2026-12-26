@@ -18,6 +18,18 @@ Codex 與 Claude Code 輪流開發 AIAC，彼此看不到對方的對話，靠�
 
 ---
 
+### 2026-12-26 · Claude Code · claude/cloudflare-027279
+- **使用者決定**：把 AIAC 從 Vercel 搬到 Cloudflare，舊站驗收前照常運作；先搬成功，再改善。
+- **做了什麼**：
+  - 部署到 `https://aiac.daydayinc.com`（個人版）與 `/demo/`（免登入試用版）。目前加了 noindex。對照表、金鑰、搬資料與退回步驟在 [`CLOUDFLARE.md`](CLOUDFLARE.md)。
+  - `src/cloud-handler.mjs` 改成兩個平台共用，`api/aiac.js` 沒改。Cloudflare 用 D1 存資料、Cron Trigger 每日同步。R2 程式寫好但帳號還沒開通，匯入 FIT 會顯示「尚未開啟」。
+  - 帶金鑰的請求改用 `src/direct-fetch.mjs`（Workers 不支援 `redirect:'error'`），遇到轉址一樣視為失敗。
+  - 新增 `scripts/migrate/`，把舊資料庫與 FIT 搬到 Cloudflare。只用假資料測過。
+  - 修正雲端版登入連結：切換分頁後重連失敗，連結會消失，變成找不到地方登入。現在讀到資料才隱藏。
+- **狀態**：已部署 Cloudflare；程式只在本機 commit，沒有推送。合併到 `main` 會重新部署 Vercel 與 GitHub Pages，請先確認。
+- **測試**：node --test 209 項通過。另在真正的 Workers 執行環境用替身測過登入、同步、教練、每日上限、FIT、同時更新；用假資料在正式 D1 匯入與讀寫後已清空。正式網址以 Chrome 測過四動作、3D、帶練、紀錄、備份還原、離線開啟與鏡頭載入。
+- **未完成／注意**：使用者還沒輸入金鑰，所以正式網址的登入、真實同步與真實模型都沒測過。帳號是免費方案，每次 10 毫秒運算時間可能不夠。沒有在真實手機上測。
+
 ### 2026-12-24 · Claude Code · claude/home-screen-app
 - **使用者決定**：雲端版登入頁先放著；先做「手機主畫面 App」。目前只有使用者一人使用，不做會員與多人隔離。
 - **做了什麼**：

@@ -4,3 +4,9 @@ data-test*/
 *.fit
 node_modules/
 dist/
+dist-cloudflare/
+.wrangler/
+.dev.vars*
+.env.*
+!.env.example
+migration-data/

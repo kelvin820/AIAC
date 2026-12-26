@@ -49,6 +49,8 @@
 | `src/garmin.mjs` | Garmin Connect Personal API FIT 同步 |
 | `src/mcp.mjs` | MCP 客戶端（Streamable HTTP、OAuth、唯讀工具） |
 | `src/backup.mjs` | 備份匯出／匯入 |
+| `worker/`、`wrangler.jsonc`、`src/d1-store.mjs`、`src/r2-fit-store.mjs` | Cloudflare 版（`docs/CLOUDFLARE.md`）；與 Vercel 共用 `src/cloud-handler.mjs`，改這支要顧到兩邊 |
+| `scripts/migrate/` | 舊資料庫搬到 Cloudflare 的匯出與匯入 |
 | `src/demo-service.mjs`、`scripts/` | GitHub Pages 瀏覽器試用版（localStorage、僅 Mock） |
 | `scripts/app/`、`src/offline-copy.mjs` | 手機主畫面版：離線檔案（service worker）、圖示、更新提示；雲端版的離線訓練副本與待上傳紀錄。本機版不使用 |
 | `public/` | 前端 `index.html`、`app.js`、`route-map.js`（Leaflet）、`style.css` |
@@ -103,7 +105,7 @@ node scripts/preview-demo.mjs     # 預覽 http://127.0.0.1:3141/AIAC/
 - 教練不可捏造生理數據、天氣或路線；不強行補課；提案須使用者確認才套用；已有實際結果的課程不可被提案改寫。
 - 開頁、編輯、匯入、同步、完成度計算都**不呼叫 LLM**。只有使用者明確點擊的動作才呼叫，並受每日上限約束。不可加入背景分析、自動重試或環境 Key 回退。
 - 本機版：使用者在畫面填的 Key／OAuth token 只存在 `data/vault.enc`；資料來源的設定（intervals.icu、Garmin、Strava App）放 `.env`。本機版不從環境變數讀 LLM Key。
-- 雲端單人試用版（Vercel）：憑證只放 Vercel 環境變數，包含 LLM Key（`AIAC_LLM_API_KEY`），不寫入 Neon 資料庫；畫面不提供填寫 Key。
+- 雲端單人試用版（Vercel、Cloudflare）：憑證只放 Vercel 環境變數或 Cloudflare secret，包含 LLM Key（`AIAC_LLM_API_KEY`），不寫入資料庫；畫面不提供填寫 Key。
 - 兩個版本的憑證都不回傳前端、不寫入 `state.json`、localStorage 或日誌。
 - **鏡頭**：影像與骨架只在瀏覽器記憶體內即時處理，不上傳、不錄影、不儲存、不送 LLM、不寫入日誌。關閉視窗、切換分頁或按「關閉鏡頭」時必須立即釋放相機。只有使用者確認後，次數才寫入紀錄。辨識套件與模型一律自行提供，不得改用會回傳統計的版本。看不清楚時不判斷，不給姿勢分數，不判斷傷害。
 - **離線**：service worker 只保存網站檔案，不得快取 `/api/`。雲端版在手機只留肌力紀錄、當天清單與待上傳的組數，不存活動、HRV 原始數值、對話或憑證；登入失效（401）時清除副本，待上傳的紀錄保留。
@@ -112,4 +114,4 @@ node scripts/preview-demo.mjs     # 預覽 http://127.0.0.1:3141/AIAC/
 
 ## 9. 絕對不可提交
 
-`data/`、`data-test*/`、`.env`、任何 `*.fit`、`node_modules/`、`dist/`、API Key、token、真實健康資料或含個資的截圖。公開 Issue／PR 也不要貼這些內容。
+`data/`、`data-test*/`、`migration-data/`、`.env`、`.env.migration`、`.dev.vars`、任何 `*.fit`、`node_modules/`、`dist/`、API Key、token、真實健康資料或含個資的截圖。公開 Issue／PR 也不要貼這些內容。

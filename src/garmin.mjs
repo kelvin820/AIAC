@@ -1,5 +1,6 @@
 import yauzl from 'yauzl';
 import {dateAt} from './activity-core.mjs';
+import {directFetch} from './direct-fetch.mjs';
 
 const base = 'https://personal.connectapi.garmin.com';
 export const fitLimit = 20 * 1024 * 1024;
@@ -49,7 +50,7 @@ export function createGarmin(apiKey) {
  const configured = () => Boolean(apiKey?.trim());
 
  async function request(path, options) {
-  const response = await fetch(base + path, {...options, redirect:'error', signal:AbortSignal.timeout(20000)});
+  const response = await directFetch(base + path, {...options, signal:AbortSignal.timeout(20000)});
   return response;
  }
 
