@@ -6,7 +6,7 @@
 | --- | --- |
 | Cloudflare 網址 | <https://aiac.daydayinc.com>（個人版）、<https://aiac.daydayinc.com/demo/>（免登入試用） |
 | 開發資料夾 | `D:\Development\AIAC\.claude\worktrees\cloudflare-027279` |
-| 分支 | `claude/cloudflare-027279`，只有本機 commit，**還沒 push** |
+| 分支 | `claude/cloudflare-027279`，已推上 GitHub 同名分支 |
 | 舊站 | <https://aiac-teal.vercel.app>，照常運作 |
 | 現況 | 試用版運行中；個人版停用，站主決定先放著 |
 
@@ -27,9 +27,9 @@ npx --yes wrangler@4.177.0 deploy
 
 1. 跑測試，並在本機開起來看過，手機寬度也要看。
 2. `git add` 只加這次改的檔案，再 commit。不要加入金鑰、`.env`、`.dev.vars`。
-3. 推到開發分支：`git push -u origin claude/cloudflare-027279`。**絕對不要推 `main`，也不要合併到 `main`**，那會部署 Vercel 舊站。推開發分支時，Vercel 可能會另外建一個預覽版，不影響舊站。
+3. 推到開發分支：`git push -u origin claude/cloudflare-027279`。**絕對不要推 `main`，也不要合併到 `main`**，那會部署 Vercel 舊站。推開發分支時，Vercel 可能會另外建一個預覽版，不影響舊站。2026-12-27 這個分支的 Vercel 預覽建置失敗，不用處理，GitHub 上看到紅色叉叉時先確認是不是只有這一項。
    - repo 是 `kelvin820/AIAC`，**公開的**，任何人都看得到程式碼。推之前確認沒有私人資料。
-   - 這個分支在 2026-12-27 還沒推過。**第一次推之前先問站主。**
+   - 這個分支 2026-12-27 已推上去，之後改完可以直接推，不用再問。
 4. 用上面的指令部署，再打開線上網址確認。
 5. 有重要改變時更新這份 `handoff.md`。
 
