@@ -21,6 +21,20 @@ npx --yes wrangler@4.177.0 deploy
 
 部署會直接更新上面的網址，部署前先跑測試。
 
+## 每次改完的流程
+
+站主希望改完後，由 Agent 存到 GitHub，再部署到 Cloudflare。照這個順序：
+
+1. 跑測試，並在本機開起來看過，手機寬度也要看。
+2. `git add` 只加這次改的檔案，再 commit。不要加入金鑰、`.env`、`.dev.vars`。
+3. 推到開發分支：`git push -u origin claude/cloudflare-027279`。**絕對不要推 `main`，也不要合併到 `main`**，那會部署 Vercel 舊站。推開發分支時，Vercel 可能會另外建一個預覽版，不影響舊站。
+   - repo 是 `kelvin820/AIAC`，**公開的**，任何人都看得到程式碼。推之前確認沒有私人資料。
+   - 這個分支在 2026-12-27 還沒推過。**第一次推之前先問站主。**
+4. 用上面的指令部署，再打開線上網址確認。
+5. 有重要改變時更新這份 `handoff.md`。
+
+部署會影響誰：首頁還沒有連過去。舊站 aiac-teal.vercel.app 不會跟著變。
+
 ## 用到的 Cloudflare 功能
 
 - Worker `aiac`，和 Vercel 版共用 `src/cloud-handler.mjs`。
