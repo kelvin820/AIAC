@@ -7,7 +7,7 @@
 | Cloudflare 網址 | <https://aiac.daydayinc.com>（個人版）、<https://aiac.daydayinc.com/demo/>（免登入試用） |
 | 開發資料夾 | `D:\Development\AIAC\.claude\worktrees\cloudflare-027279` |
 | 分支 | `claude/cloudflare-027279`，已推上 GitHub 同名分支 |
-| 舊站 | <https://aiac-teal.vercel.app>，照常運作 |
+| 舊站 | <https://aiac-teal.vercel.app>，2026-12-28 已暫停（資料還在，可在 Vercel 按 Unpause 恢復） |
 | 現況 | 試用版運行中；個人版停用，站主決定先放著 |
 
 ## 建置與部署
