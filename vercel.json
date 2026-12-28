@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "claude/cloudflare-027279": false } },
   "buildCommand": "node scripts/build-demo.mjs --cloud",
   "outputDirectory": "dist",
   "rewrites": [
